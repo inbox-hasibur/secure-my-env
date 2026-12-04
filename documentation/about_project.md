@@ -128,11 +128,18 @@ Complete file layout of the `envpack` repository (excluding `target/`, `node_mod
 
 ```text
 envpack/
+├── .github/
+│   └── workflows/
+│       ├── ci.yml
+│       └── release.yml
 ├── .gitignore
 ├── AGENTS.md
 ├── Cargo.lock
 ├── Cargo.toml
+├── LICENSE
 ├── README.md
+├── assets/
+│   └── preview.svg
 ├── crates/
 │   ├── envpack-cli/
 │   │   ├── Cargo.toml
@@ -162,6 +169,7 @@ envpack/
 │   └── codebase_map.md
 └── packages/
     ├── node/
+    │   ├── README.md
     │   ├── bin/
     │   │   └── envpack.js
     │   ├── package.json

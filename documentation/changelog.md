@@ -6,6 +6,14 @@ All notable repository milestones, changes, fixes, and verification results are 
 
 ## 2026-12-04
 
+### Showcase README, Package Alignment & Automated CI/Release Workflows
+- Added MIT `LICENSE` (`Copyright (c) 2026 EnvPack`) and `assets/preview.svg` (`1200x630` dark-mode showcase graphic illustrating the EnvPack IDE Sidebar + Terminal `pack`/`unpack` side-by-side).
+- Overhauled `README.md` with a centered hero banner (`packages/vscode/media/icon.png`, Shields.io badges, `assets/preview.svg`), concise feature highlights, cross-platform `Quick Start` (`envpack-cli` on npm/PyPI/Cargo, `envpack` on VS Code Marketplace/Open VSX), and collapsible `Tech Stack & Architecture`.
+- Aligned package metadata: updated `packages/node/package.json` (`"name": "envpack-cli"`, `"license": "MIT"`, GitHub repository/homepage links, `prepublishOnly` syncing root `README.md`), added `packages/node/README.md`, and updated `packages/vscode/package.json` (`"license": "MIT"`, repository/homepage links).
+- Added `.github/workflows/ci.yml` (`rust` `[ubuntu-latest, windows-latest]`, `node`, `vscode`, `python` jobs) and `.github/workflows/release.yml` (`github-release`, `publish-npm`, `publish-pypi` `[ubuntu-latest, macos-latest, windows-latest]`, `publish-vscode`, `publish-openvsx`, `publish-crates` with `secrets.*` step gating).
+- Synced `documentation/backlog.md` (marked Sprint 5 complete `[x]`), `documentation/about_project.md`, and `documentation/codebase_map.md`.
+- **Checks:** `npm test` in `packages/node` (`8 passed, 0 failed`), `npm test` in `packages/vscode` (`7 passed, 0 failed`), `cargo test --workspace` (`38 passed, 0 failed`), SVG XML parse check, JSON parse checks, and `js-yaml` validation on `.github/workflows/ci.yml` and `.github/workflows/release.yml` (`exit 0`).
+
 ### Native Python Package & PyO3 Bindings (`packages/python`)
 - Excluded `packages/python` from root `Cargo.toml` (`exclude = ["packages/python"]`) so `cargo test --workspace` stays decoupled from Python linker targets.
 - Added `packages/python/Cargo.toml` (`envpack_py` -> `_native` `cdylib` with `pyo3 0.30.1` `extension-module` + `abi3-py39`), `packages/python/Cargo.lock`, and `packages/python/src/lib.rs` (`#[pymodule] _native` exposing `version`, `passphrase_tip`, `normalize_pasted`, `pack_env` via `PyBytes`, `unpack_env`, `diff_env`, `merge_env`, and `ensure_gitignore` via `PyDict`).

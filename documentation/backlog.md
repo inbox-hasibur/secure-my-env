@@ -68,8 +68,8 @@
 
 ### Sprint 5 — Python Package (`PyO3` / `pip install envpack-cli`) & Automated GitHub Actions Publishing
 - [x] Create PyO3 bindings wrapping `envpack-core` and wire `packages/python/pyproject.toml` Maturin build + Python CLI entry point
-- [ ] Add GitHub Actions CI workflows for Rust, WASM, Node, Python wheels, and VS Code extension validation
-- [ ] Configure automated release publishing pipelines to crates.io, npm, PyPI, and VS Code Marketplace
+- [x] Add GitHub Actions CI workflows for Rust, WASM, Node, Python wheels, and VS Code extension validation
+- [x] Configure automated release publishing pipelines to crates.io, npm, PyPI, and VS Code Marketplace
 
 ---
 

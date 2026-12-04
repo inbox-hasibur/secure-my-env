@@ -1,0 +1,97 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust:
+    name: Rust (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Run Rust workspace tests
+        run: cargo test --workspace
+      - name: Run Clippy lints
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+  node:
+    name: Node.js & WASM
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Install wasm-pack
+        run: npm install -g wasm-pack
+      - name: Build Rust CLI for cross-compatibility tests
+        run: cargo build -p envpack-cli
+      - name: Build Node WASM & run tests
+        working-directory: packages/node
+        run: |
+          npm run build:wasm
+          npm test
+
+  vscode:
+    name: VS Code Extension
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Install wasm-pack
+        run: npm install -g wasm-pack
+      - name: Build Node WASM for cross-compatibility tests
+        working-directory: packages/node
+        run: npm run build:wasm
+      - name: Install, typecheck, build, test, and package VSIX
+        working-directory: packages/vscode
+        run: |
+          npm ci
+          npm run build:wasm
+          npm run typecheck
+          npm run build
+          npm test
+          npm run package
+
+  python:
+    name: Python PyO3 & Maturin
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build Rust CLI for cross-compatibility tests
+        run: cargo build -p envpack-cli
+      - name: Install Maturin, build extension, and run unittest
+        working-directory: packages/python
+        run: |
+          python -m pip install --upgrade pip maturin
+          maturin develop
+          python -m unittest discover -s tests -v
