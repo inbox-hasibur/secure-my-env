@@ -56,7 +56,7 @@
 - [x] Wire automatic `.gitignore` protection into CLI workflows and add end-to-end CLI integration tests
 
 ### Sprint 3 — WebAssembly Bridge (`envpack-wasm`) & NPM Package (`npm i envpack`)
-- [ ] Expose `pack`, `unpack`, diff preview, and `.gitignore` guard helpers in `crates/envpack-wasm` via `wasm-bindgen`
+- [x] Expose `pack`, `unpack`, diff preview, and `.gitignore` guard helpers in `crates/envpack-wasm` via `wasm-bindgen`
 - [ ] Build `packages/node` CLI wrapper (`./bin/envpack.js`) and TypeScript/JS bindings consuming the `nodejs` WASM target
 - [ ] Validate `npx envpack pack` and `npx envpack unpack` parity with native Rust CLI across OS platforms
 

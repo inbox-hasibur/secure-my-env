@@ -6,7 +6,14 @@ All notable repository milestones, changes, fixes, and verification results are 
 
 ## 2026-12-04
 
-### CLI Binary Integration Tests (Sprint 2 Complete)
+### WebAssembly Bridge (`crates/envpack-wasm`)
+- Updated `crates/envpack-wasm/Cargo.toml` adding `serde` (`derive`), `serde_json`, and target-gated `getrandom = { version = "0.4.3", features = ["wasm_js"] }` for `wasm32-unknown-unknown` (no `.cargo/config.toml` needed).
+- Implemented full `#[wasm_bindgen]` API in `crates/envpack-wasm/src/lib.rs`: `version`, `passphrase_tip`, `normalize_pasted`, `pack_env`, `unpack_env`, `diff_env_json`, `merge_env_json`, and `ensure_gitignore_json`, plus 4 native unit tests covering strategy parsing and JSON shapes.
+- Installed `wasm32-unknown-unknown` target via `rustup`, built Node WASM output into gitignored `packages/node/pkg` via `npx wasm-pack` (`0.15.1`), and ran a Node.js `v26.13.0` end-to-end smoke test.
+- Locked `crates/envpack-wasm/src/**` in `AGENTS.md` and synced `documentation/backlog.md` (marked Sprint 3 item 1 `[x]`) and `documentation/codebase_map.md`.
+- **Checks:** `cargo check -p envpack-wasm --target wasm32-unknown-unknown` (`exit 0`), `wasm-pack build --target nodejs` + Node.js smoke script (`NODE_WASM_SMOKE_OK`), `cargo test --workspace` (38 passed: 23 in `envpack-core`, 5 unit + 6 integration in `envpack-cli`, 4 in `envpack-wasm`), and strict `cargo clippy` (`-D warnings`) on both host workspace and `wasm32-unknown-unknown` (`exit 0`, zero warnings).
+
+### CLI Binary Integration Tests (`a2cb46d`)
 - Added `crates/envpack-cli/tests/cli_integration.rs` with 6 end-to-end integration tests running the real compiled `envpack` binary (`CARGO_BIN_EXE_envpack`) inside isolated RAII temporary directories: auto-read `pack` + `.gitignore` update, inline pasted `pack` without local `.env`, clean-folder `unpack`, `--strategy merge|overwrite|skip`, wrong-passphrase non-zero exit preserving existing `.env`, and `--password-env`.
 - Locked `crates/envpack-cli/src/**` under `## Locked Completed Modules (DO NOT MODIFY)` in `AGENTS.md`.
 - Synced `documentation/backlog.md` (marked all Sprint 2 items `[x]`), `documentation/about_project.md`, and `documentation/codebase_map.md`.
