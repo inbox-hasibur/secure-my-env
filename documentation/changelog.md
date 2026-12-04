@@ -6,7 +6,15 @@ All notable repository milestones, changes, fixes, and verification results are 
 
 ## 2026-12-04
 
-### WebAssembly Bridge (`crates/envpack-wasm`)
+### NPM Package & Node.js CLI (`packages/node`, Sprint 3 Complete)
+- Updated `packages/node/package.json` (`main: ./src/index.js`, `types: ./src/index.d.ts`, `bin: { envpack: ./bin/envpack.js }`, `files`, `prepublishOnly`, `test`) with zero external npm runtime dependencies.
+- Added `packages/node/src/index.js` and `packages/node/src/index.d.ts` exporting `version`, `PASSPHRASE_TIP`, `normalizePasted`, `pack`, `unpack`, `diffEnv`, `mergeEnv`, `ensureGitignore`, `countKeys`, `applyGitignoreGuard`, `packFile`, and `unpackFile` over `packages/node/pkg/envpack_wasm.js`.
+- Added `packages/node/bin/envpack.js` providing full CLI parity with `envpack-cli` (`pack [PASTE]`, interactive paste fallback, TTY raw-mode `*` masked passphrase prompt with confirmation, piped stdin fallback, `unpack` with Merge/Overwrite/Skip conflict prompt, `--password`, `--password-env`, `--no-gitignore`, `--version`, `--help`).
+- Added `packages/node/tests/node.test.mjs` using `node:test` + `node:assert/strict`, including bidirectional Rust CLI ↔ Node WASM byte-for-byte cross-compatibility verification.
+- Installed `wasm-pack` (`0.15.1`) globally via npm, locked `packages/node/src/**` and `packages/node/bin/**` in `AGENTS.md`, and synced `documentation/backlog.md`, `documentation/about_project.md`, and `documentation/codebase_map.md`.
+- **Checks:** `npm run build:wasm` (`wasm-pack 0.15.1`), `npm test` in `packages/node` (8 passed, 0 failed across 3 suites), and `cargo test --workspace` (38 passed, 0 failed).
+
+### WebAssembly Bridge (`7affe02`)
 - Updated `crates/envpack-wasm/Cargo.toml` adding `serde` (`derive`), `serde_json`, and target-gated `getrandom = { version = "0.4.3", features = ["wasm_js"] }` for `wasm32-unknown-unknown` (no `.cargo/config.toml` needed).
 - Implemented full `#[wasm_bindgen]` API in `crates/envpack-wasm/src/lib.rs`: `version`, `passphrase_tip`, `normalize_pasted`, `pack_env`, `unpack_env`, `diff_env_json`, `merge_env_json`, and `ensure_gitignore_json`, plus 4 native unit tests covering strategy parsing and JSON shapes.
 - Installed `wasm32-unknown-unknown` target via `rustup`, built Node WASM output into gitignored `packages/node/pkg` via `npx wasm-pack` (`0.15.1`), and ran a Node.js `v26.13.0` end-to-end smoke test.

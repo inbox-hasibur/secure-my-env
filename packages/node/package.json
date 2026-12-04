@@ -8,14 +8,16 @@
     "url": "https://github.com/inbox-hasibur/envpack.git",
     "directory": "packages/node"
   },
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
   "bin": {
     "envpack": "./bin/envpack.js"
   },
-  "main": "./dist/index.js",
   "files": [
-    "bin/",
-    "dist/",
-    "pkg/"
+    "bin",
+    "src",
+    "pkg",
+    "README.md"
   ],
   "engines": {
     "node": ">=18.0.0"
@@ -29,6 +31,8 @@
     "cli"
   ],
   "scripts": {
-    "build:wasm": "wasm-pack build ../../crates/envpack-wasm --target nodejs --out-dir ../../packages/node/pkg"
+    "build:wasm": "wasm-pack build ../../crates/envpack-wasm --target nodejs --out-dir ../../packages/node/pkg",
+    "prepublishOnly": "npm run build:wasm",
+    "test": "node --test tests/node.test.mjs"
   }
 }

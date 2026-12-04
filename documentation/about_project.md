@@ -162,7 +162,14 @@ envpack/
 │   └── codebase_map.md
 └── packages/
     ├── node/
-    │   └── package.json
+    │   ├── bin/
+    │   │   └── envpack.js
+    │   ├── package.json
+    │   ├── src/
+    │   │   ├── index.d.ts
+    │   │   └── index.js
+    │   └── tests/
+    │       └── node.test.mjs
     ├── python/
     │   └── pyproject.toml
     └── vscode/

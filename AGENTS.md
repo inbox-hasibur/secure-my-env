@@ -34,6 +34,8 @@ After **EVERY** code change or task execution, the agent **MUST** always:
 - `crates/envpack-core/src/**` (Sprint 1 pure core engine: crypto, format codec, parser, diff/merge, gitignore guard)
 - `crates/envpack-cli/src/**` (Sprint 2 interactive Rust CLI: `pack`, `pack "<pasted>"`, `unpack`, prompts, `.gitignore` guard)
 - `crates/envpack-wasm/src/**` (Sprint 3 WebAssembly bridge: `wasm-bindgen` exports, JSON diff/merge/gitignore helpers, `wasm32` `getrandom` config)
+- `packages/node/src/**` (Sprint 3 NPM programmatic API & TypeScript declarations over `envpack-wasm`)
+- `packages/node/bin/**` (Sprint 3 NPM CLI `envpack` with TTY masking, interactive paste/merge prompts, `.gitignore` guard)
 
 ---
 

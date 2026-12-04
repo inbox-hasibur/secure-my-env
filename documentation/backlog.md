@@ -57,8 +57,8 @@
 
 ### Sprint 3 — WebAssembly Bridge (`envpack-wasm`) & NPM Package (`npm i envpack`)
 - [x] Expose `pack`, `unpack`, diff preview, and `.gitignore` guard helpers in `crates/envpack-wasm` via `wasm-bindgen`
-- [ ] Build `packages/node` CLI wrapper (`./bin/envpack.js`) and TypeScript/JS bindings consuming the `nodejs` WASM target
-- [ ] Validate `npx envpack pack` and `npx envpack unpack` parity with native Rust CLI across OS platforms
+- [x] Build `packages/node` CLI wrapper (`./bin/envpack.js`) and TypeScript/JS bindings consuming the `nodejs` WASM target
+- [x] Validate `npx envpack pack` and `npx envpack unpack` parity with native Rust CLI across OS platforms
 
 ### Sprint 4 — Visual One-Click VS Code Extension (`packages/vscode`)
 - [ ] Integrate `envpack-wasm` (`bundler` target) into `packages/vscode` extension host
