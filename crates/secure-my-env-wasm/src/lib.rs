@@ -1,6 +1,6 @@
-//! WebAssembly bindings exposing `envpack-core` to JavaScript and TypeScript.
+//! WebAssembly bindings exposing `secure-my-env-core` to JavaScript and TypeScript.
 
-use envpack_core::{
+use secure_my_env_core::{
     EnvDiff, GitignoreUpdate, KeyConflict, MergeResult, MergeStrategy, PASSPHRASE_TIP, VERSION,
     diff_env, ensure_gitignore_rules, merge_env, normalize_pasted_env, pack, unpack,
 };
@@ -107,7 +107,7 @@ fn ensure_gitignore_to_json(existing: Option<&str>) -> Result<String, String> {
         .map_err(|err| format!("failed to serialize gitignore update: {err}"))
 }
 
-/// Returns the current `envpack` crate version.
+/// Returns the current `secure-my-env` crate version.
 #[wasm_bindgen]
 pub fn version() -> String {
     VERSION.to_string()

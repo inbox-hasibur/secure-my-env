@@ -3,10 +3,10 @@
 
 use std::collections::HashSet;
 
-/// Required `.gitignore` lines enforced by `envpack`.
+/// Required `.gitignore` lines enforced by `secure-my-env`.
 pub const REQUIRED_RULES: [&str; 4] = [".env", ".env.*", "!.env.enc", "!.env.example"];
 
-const SECTION_HEADER: &str = "# envpack";
+const SECTION_HEADER: &str = "# secure-my-env";
 
 /// Result of inspecting and optionally updating `.gitignore` contents.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -80,7 +80,7 @@ mod tests {
         );
         assert_eq!(
             missing.content,
-            "# envpack\n.env\n.env.*\n!.env.enc\n!.env.example\n"
+            "# secure-my-env\n.env\n.env.*\n!.env.enc\n!.env.example\n"
         );
 
         let empty = ensure_gitignore_rules(Some(""));
@@ -100,7 +100,7 @@ mod tests {
         );
         assert_eq!(
             updated.content,
-            "target/\n.env\nnode_modules/\n\n# envpack\n.env.*\n!.env.enc\n!.env.example\n"
+            "target/\n.env\nnode_modules/\n\n# secure-my-env\n.env.*\n!.env.enc\n!.env.example\n"
         );
     }
 

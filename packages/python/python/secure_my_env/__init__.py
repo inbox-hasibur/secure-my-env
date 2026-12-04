@@ -1,4 +1,4 @@
-"""Python bindings and CLI helpers for envpack powered by Rust & PyO3."""
+"""Python bindings and CLI helpers for secure-my-env powered by Rust & PyO3."""
 
 from __future__ import annotations
 
@@ -112,7 +112,7 @@ def unpack_file(
 
     if not in_path.exists():
         raise FileNotFoundError(
-            f"encrypted file '{in_path}' not found (run `envpack pack` first)"
+            f"encrypted file '{in_path}' not found (run `secure-my-env pack` first)"
         )
 
     encrypted = in_path.read_bytes()

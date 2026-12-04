@@ -8,17 +8,17 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
-const envpack = require("../src/index.js");
+const secureMyEnv = require("../src/index.js");
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const pkgRoot = path.resolve(__dirname, "..");
 const repoRoot = path.resolve(pkgRoot, "..", "..");
-const binPath = path.join(pkgRoot, "bin", "envpack.js");
+const binPath = path.join(pkgRoot, "bin", "secure-my-env.js");
 
 const tempDirs = [];
 
 function makeTempDir(prefix) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `envpack_node_${prefix}_`));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `secure_my_env_node_${prefix}_`));
   tempDirs.push(dir);
   return dir;
 }
@@ -40,10 +40,10 @@ function runNodeCli(cwd, args, options = {}) {
 }
 
 function resolveRustBinary() {
-  const exeName = process.platform === "win32" ? "envpack.exe" : "envpack";
+  const exeName = process.platform === "win32" ? "secure-my-env.exe" : "secure-my-env";
   const debugBin = path.join(repoRoot, "target", "debug", exeName);
   if (!fs.existsSync(debugBin)) {
-    execFileSync("cargo", ["build", "-p", "envpack-cli"], {
+    execFileSync("cargo", ["build", "-p", "secure-my-env-cli"], {
       cwd: repoRoot,
       stdio: "inherit",
     });
@@ -54,43 +54,43 @@ function resolveRustBinary() {
 
 describe("Programmatic Node API", () => {
   it("packs and unpacks multiline unicode .env round-trip", () => {
-    const sample = "# Team config\nPORT=3000\nGREETING=\"হ্যালো envpack\"\n";
-    const packed = envpack.pack(sample, "api-passphrase");
+    const sample = "# Team config\nPORT=3000\nGREETING=\"হ্যালো secure-my-env\"\n";
+    const packed = secureMyEnv.pack(sample, "api-passphrase");
     assert.ok(packed instanceof Uint8Array);
     assert.ok(packed.length >= 53);
 
-    const unpacked = envpack.unpack(packed, "api-passphrase");
+    const unpacked = secureMyEnv.unpack(packed, "api-passphrase");
     assert.equal(unpacked, sample);
-    assert.throws(() => envpack.unpack(packed, "wrong-pass"), /decryption failed/i);
+    assert.throws(() => secureMyEnv.unpack(packed, "wrong-pass"), /decryption failed/i);
   });
 
   it("computes diffEnv, applies mergeEnv strategies, and ensures gitignore rules", () => {
     const local = "# keep comment\nPORT=9000\nSAME=1\n";
     const incoming = "PORT=3000\nSAME=1\nNEW_KEY=hello\n";
 
-    const diff = envpack.diffEnv(local, incoming);
+    const diff = secureMyEnv.diffEnv(local, incoming);
     assert.deepEqual(diff.added, ["NEW_KEY"]);
     assert.deepEqual(diff.unchanged, ["SAME"]);
     assert.equal(diff.conflicting.length, 1);
     assert.equal(diff.conflicting[0].key, "PORT");
 
-    const merged = envpack.mergeEnv(local, incoming, "merge");
+    const merged = secureMyEnv.mergeEnv(local, incoming, "merge");
     assert.equal(merged.applied, true);
     assert.equal(merged.content, "# keep comment\nPORT=9000\nSAME=1\nNEW_KEY=hello\n");
 
-    const overwritten = envpack.mergeEnv(local, incoming, "overwrite");
+    const overwritten = secureMyEnv.mergeEnv(local, incoming, "overwrite");
     assert.equal(overwritten.applied, true);
     assert.equal(overwritten.content, incoming);
 
-    const skipped = envpack.mergeEnv(local, incoming, "skip");
+    const skipped = secureMyEnv.mergeEnv(local, incoming, "skip");
     assert.equal(skipped.applied, false);
     assert.equal(skipped.content, local);
 
-    const giCreated = envpack.ensureGitignore("target/\n");
+    const giCreated = secureMyEnv.ensureGitignore("target/\n");
     assert.equal(giCreated.changed, true);
     assert.deepEqual(giCreated.added_rules, [".env", ".env.*", "!.env.enc", "!.env.example"]);
 
-    const giRepeat = envpack.ensureGitignore(giCreated.content);
+    const giRepeat = secureMyEnv.ensureGitignore(giCreated.content);
     assert.equal(giRepeat.changed, false);
     assert.deepEqual(giRepeat.added_rules, []);
   });
@@ -101,7 +101,7 @@ describe("Programmatic Node API", () => {
     const encPath = path.join(dir, ".env.enc");
     fs.writeFileSync(envPath, "A=1\nB=2\n", "utf8");
 
-    const packRes = envpack.packFile({
+    const packRes = secureMyEnv.packFile({
       inputPath: envPath,
       outputPath: encPath,
       passphrase: "file-api-pw",
@@ -111,7 +111,7 @@ describe("Programmatic Node API", () => {
     assert.equal(packRes.gitignore.changed, true);
 
     fs.rmSync(envPath);
-    const unpackRes = envpack.unpackFile({
+    const unpackRes = secureMyEnv.unpackFile({
       inputPath: encPath,
       outputPath: envPath,
       passphrase: "file-api-pw",
@@ -121,11 +121,11 @@ describe("Programmatic Node API", () => {
   });
 });
 
-describe("Node CLI bin/envpack.js", () => {
+describe("Node CLI bin/secure-my-env.js", () => {
   it("supports --version and --help", () => {
     const ver = runNodeCli(pkgRoot, ["--version"]);
     assert.equal(ver.status, 0);
-    assert.match(ver.stdout.trim(), /^envpack \d+\.\d+\.\d+$/);
+    assert.match(ver.stdout.trim(), /^secure-my-env \d+\.\d+\.\d+$/);
 
     const help = runNodeCli(pkgRoot, ["--help"]);
     assert.equal(help.status, 0);
@@ -187,8 +187,8 @@ describe("Node CLI bin/envpack.js", () => {
     const localInitial = "# Keep local comment\nPORT=9000\nSAME=ok\nLOCAL_VAR=yes\n";
     fs.writeFileSync(path.join(dir, ".env"), incoming, "utf8");
 
-    const packRes = runNodeCli(dir, ["pack", "--password-env", "NODE_ENVPACK_PW"], {
-      env: { NODE_ENVPACK_PW: "env-secret-pw" },
+    const packRes = runNodeCli(dir, ["pack", "--password-env", "NODE_SECURE_MY_ENV_PW"], {
+      env: { NODE_SECURE_MY_ENV_PW: "env-secret-pw" },
     });
     assert.equal(packRes.status, 0, packRes.stderr);
 
@@ -211,9 +211,9 @@ describe("Node CLI bin/envpack.js", () => {
       "--strategy",
       "skip",
       "--password-env",
-      "NODE_ENVPACK_PW",
+      "NODE_SECURE_MY_ENV_PW",
     ], {
-      env: { NODE_ENVPACK_PW: "env-secret-pw" },
+      env: { NODE_SECURE_MY_ENV_PW: "env-secret-pw" },
     });
     assert.equal(skipRes.status, 0, skipRes.stderr);
     assert.equal(fs.readFileSync(path.join(dir, ".env"), "utf8"), localInitial);

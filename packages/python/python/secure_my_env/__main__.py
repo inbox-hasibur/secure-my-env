@@ -1,4 +1,4 @@
-"""Allow running `python -m envpack` directly."""
+"""Allow running `python -m secure_my_env` directly."""
 
 from __future__ import annotations
 

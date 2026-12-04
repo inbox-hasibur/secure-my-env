@@ -3,9 +3,10 @@ requires = ["maturin>=1.7,<2.0"]
 build-backend = "maturin"
 
 [project]
-name = "envpack-cli"
+name = "secure-my-env"
 version = "0.1.0"
 description = "Encrypted .env sharing and smart diff/merge CLI powered by Rust"
+authors = [{ name = "Incode BD", email = "contact@incodebd.com" }]
 requires-python = ">=3.9"
 license = { text = "MIT" }
 classifiers = [
@@ -17,13 +18,13 @@ classifiers = [
 ]
 
 [project.urls]
-Repository = "https://github.com/inbox-hasibur/envpack"
+Repository = "https://github.com/inbox-hasibur/secure-my-env"
 
 [project.scripts]
-envpack = "envpack.cli:main"
+secure-my-env = "secure_my_env.cli:main"
 
 [tool.maturin]
 bindings = "pyo3"
 python-source = "python"
-module-name = "envpack._native"
+module-name = "secure_my_env._native"
 manifest-path = "Cargo.toml"

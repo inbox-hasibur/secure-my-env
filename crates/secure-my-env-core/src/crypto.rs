@@ -9,7 +9,7 @@ use rand::{TryRng, rngs::SysRng};
 use zeroize::Zeroizing;
 
 use crate::{
-    error::EnvPackError,
+    error::SecureMyEnvError,
     format::{
         NONCE_LEN, SALT_LEN, build_header_aad, decode_envelope, encode_envelope,
     },
@@ -31,20 +31,20 @@ const KEY_LEN: usize = 32;
 fn derive_key(
     passphrase: &[u8],
     salt: &[u8; SALT_LEN],
-) -> Result<Zeroizing<[u8; KEY_LEN]>, EnvPackError> {
+) -> Result<Zeroizing<[u8; KEY_LEN]>, SecureMyEnvError> {
     let params = Params::new(
         ARGON2_M_COST_KIB,
         ARGON2_T_COST,
         ARGON2_P_COST,
         Some(KEY_LEN),
     )
-    .map_err(|err| EnvPackError::CryptoError(err.to_string()))?;
+    .map_err(|err| SecureMyEnvError::CryptoError(err.to_string()))?;
 
     let argon2 = Argon2::new(Algorithm::Argon2id, Version::V0x13, params);
     let mut key = Zeroizing::new([0u8; KEY_LEN]);
     argon2
         .hash_password_into(passphrase, salt, &mut *key)
-        .map_err(|err| EnvPackError::CryptoError(err.to_string()))?;
+        .map_err(|err| SecureMyEnvError::CryptoError(err.to_string()))?;
     Ok(key)
 }
 
@@ -54,11 +54,11 @@ fn derive_key(
 /// and binds the 37-byte header prefix as AES-256-GCM Additional Authenticated Data (AAD).
 ///
 /// # Errors
-/// - [`EnvPackError::EmptyPassphrase`] if `passphrase` is empty.
-/// - [`EnvPackError::CryptoError`] if the OS RNG, KDF, or cipher initialization fails.
-pub fn encrypt(plaintext: &str, passphrase: &str) -> Result<Vec<u8>, EnvPackError> {
+/// - [`SecureMyEnvError::EmptyPassphrase`] if `passphrase` is empty.
+/// - [`SecureMyEnvError::CryptoError`] if the OS RNG, KDF, or cipher initialization fails.
+pub fn encrypt(plaintext: &str, passphrase: &str) -> Result<Vec<u8>, SecureMyEnvError> {
     if passphrase.is_empty() {
-        return Err(EnvPackError::EmptyPassphrase);
+        return Err(SecureMyEnvError::EmptyPassphrase);
     }
 
     let passphrase_bytes = Zeroizing::new(passphrase.as_bytes().to_vec());
@@ -67,13 +67,13 @@ pub fn encrypt(plaintext: &str, passphrase: &str) -> Result<Vec<u8>, EnvPackErro
     let mut nonce = [0u8; NONCE_LEN];
     let mut rng = SysRng;
     rng.try_fill_bytes(&mut salt)
-        .map_err(|err| EnvPackError::CryptoError(err.to_string()))?;
+        .map_err(|err| SecureMyEnvError::CryptoError(err.to_string()))?;
     rng.try_fill_bytes(&mut nonce)
-        .map_err(|err| EnvPackError::CryptoError(err.to_string()))?;
+        .map_err(|err| SecureMyEnvError::CryptoError(err.to_string()))?;
 
     let key = derive_key(&passphrase_bytes, &salt)?;
     let cipher = Aes256Gcm::new_from_slice(&*key)
-        .map_err(|err| EnvPackError::CryptoError(err.to_string()))?;
+        .map_err(|err| SecureMyEnvError::CryptoError(err.to_string()))?;
 
     let header_aad = build_header_aad(&salt, &nonce);
     let gcm_nonce = Nonce::from(nonce);
@@ -85,7 +85,7 @@ pub fn encrypt(plaintext: &str, passphrase: &str) -> Result<Vec<u8>, EnvPackErro
                 aad: &header_aad,
             },
         )
-        .map_err(|err| EnvPackError::CryptoError(err.to_string()))?;
+        .map_err(|err| SecureMyEnvError::CryptoError(err.to_string()))?;
 
     Ok(encode_envelope(&salt, &nonce, &ciphertext_and_tag))
 }
@@ -93,14 +93,14 @@ pub fn encrypt(plaintext: &str, passphrase: &str) -> Result<Vec<u8>, EnvPackErro
 /// Validates and decrypts a `.env.enc` byte envelope back into a zeroizing UTF-8 string.
 ///
 /// # Errors
-/// - [`EnvPackError::EmptyPassphrase`] if `passphrase` is empty.
-/// - [`EnvPackError::TruncatedPayload`], [`EnvPackError::InvalidHeader`], or
-///   [`EnvPackError::UnsupportedVersion`] if the container envelope is malformed.
-/// - [`EnvPackError::DecryptionFailed`] if the passphrase is wrong or header/ciphertext was tampered with.
-/// - [`EnvPackError::InvalidUtf8`] if the decrypted payload is not valid UTF-8.
-pub fn decrypt(data: &[u8], passphrase: &str) -> Result<Zeroizing<String>, EnvPackError> {
+/// - [`SecureMyEnvError::EmptyPassphrase`] if `passphrase` is empty.
+/// - [`SecureMyEnvError::TruncatedPayload`], [`SecureMyEnvError::InvalidHeader`], or
+///   [`SecureMyEnvError::UnsupportedVersion`] if the container envelope is malformed.
+/// - [`SecureMyEnvError::DecryptionFailed`] if the passphrase is wrong or header/ciphertext was tampered with.
+/// - [`SecureMyEnvError::InvalidUtf8`] if the decrypted payload is not valid UTF-8.
+pub fn decrypt(data: &[u8], passphrase: &str) -> Result<Zeroizing<String>, SecureMyEnvError> {
     if passphrase.is_empty() {
-        return Err(EnvPackError::EmptyPassphrase);
+        return Err(SecureMyEnvError::EmptyPassphrase);
     }
 
     let envelope = decode_envelope(data)?;
@@ -108,7 +108,7 @@ pub fn decrypt(data: &[u8], passphrase: &str) -> Result<Zeroizing<String>, EnvPa
 
     let key = derive_key(&passphrase_bytes, envelope.salt)?;
     let cipher = Aes256Gcm::new_from_slice(&*key)
-        .map_err(|err| EnvPackError::CryptoError(err.to_string()))?;
+        .map_err(|err| SecureMyEnvError::CryptoError(err.to_string()))?;
 
     let gcm_nonce = Nonce::from(*envelope.nonce);
     let mut plaintext_bytes = Zeroizing::new(
@@ -120,15 +120,15 @@ pub fn decrypt(data: &[u8], passphrase: &str) -> Result<Zeroizing<String>, EnvPa
                     aad: envelope.header_aad,
                 },
             )
-            .map_err(|_| EnvPackError::DecryptionFailed)?,
+            .map_err(|_| SecureMyEnvError::DecryptionFailed)?,
     );
 
     if core::str::from_utf8(&plaintext_bytes).is_err() {
-        return Err(EnvPackError::InvalidUtf8);
+        return Err(SecureMyEnvError::InvalidUtf8);
     }
 
     let owned = core::mem::take(&mut *plaintext_bytes);
-    let plaintext = String::from_utf8(owned).map_err(|_| EnvPackError::InvalidUtf8)?;
+    let plaintext = String::from_utf8(owned).map_err(|_| SecureMyEnvError::InvalidUtf8)?;
     Ok(Zeroizing::new(plaintext))
 }
 
@@ -139,7 +139,7 @@ mod tests {
 
     #[test]
     fn encrypt_decrypt_round_trip_multiline_and_unicode() {
-        let env_text = "# App config\nPORT=8080\nGREETING=\"হ্যালো envpack 🔐\"\nMULTILINE=\"line1\\nline2\"\n";
+        let env_text = "# App config\nPORT=8080\nGREETING=\"হ্যালো secure-my-env 🔐\"\nMULTILINE=\"line1\\nline2\"\n";
         let passphrase = "correct-horse-battery-staple";
 
         let packed = encrypt(env_text, passphrase).expect("encryption should succeed");
@@ -177,7 +177,7 @@ mod tests {
     fn wrong_passphrase_returns_decryption_failed() {
         let packed = encrypt("API_TOKEN=abc123", "right-pass").expect("pack should succeed");
         let err = decrypt(&packed, "wrong-pass").expect_err("wrong passphrase must fail");
-        assert_eq!(err, EnvPackError::DecryptionFailed);
+        assert_eq!(err, SecureMyEnvError::DecryptionFailed);
     }
 
     #[test]
@@ -189,7 +189,7 @@ mod tests {
         tampered_aad[12] ^= 0x01;
         assert_eq!(
             decrypt(&tampered_aad, "my-pass"),
-            Err(EnvPackError::DecryptionFailed)
+            Err(SecureMyEnvError::DecryptionFailed)
         );
 
         // Flip 1 bit inside the nonce byte in the 37-byte header AAD (offset 28)
@@ -197,7 +197,7 @@ mod tests {
         tampered_nonce[28] ^= 0x80;
         assert_eq!(
             decrypt(&tampered_nonce, "my-pass"),
-            Err(EnvPackError::DecryptionFailed)
+            Err(SecureMyEnvError::DecryptionFailed)
         );
 
         // Flip 1 bit inside the ciphertext/tag payload
@@ -205,33 +205,33 @@ mod tests {
         tampered_ciphertext[HEADER_LEN] ^= 0x01;
         assert_eq!(
             decrypt(&tampered_ciphertext, "my-pass"),
-            Err(EnvPackError::DecryptionFailed)
+            Err(SecureMyEnvError::DecryptionFailed)
         );
     }
 
     #[test]
     fn malformed_envelope_and_empty_passphrase_errors() {
-        assert_eq!(encrypt("A=1", ""), Err(EnvPackError::EmptyPassphrase));
+        assert_eq!(encrypt("A=1", ""), Err(SecureMyEnvError::EmptyPassphrase));
         assert_eq!(
             decrypt(&[0u8; MIN_FILE_LEN], ""),
-            Err(EnvPackError::EmptyPassphrase)
+            Err(SecureMyEnvError::EmptyPassphrase)
         );
 
         let mut bad_magic = encrypt("A=1", "pass").unwrap();
         bad_magic[3] ^= 0xff;
-        assert_eq!(decrypt(&bad_magic, "pass"), Err(EnvPackError::InvalidHeader));
+        assert_eq!(decrypt(&bad_magic, "pass"), Err(SecureMyEnvError::InvalidHeader));
 
         let mut bad_version = encrypt("A=1", "pass").unwrap();
         bad_version[8] = 0x02;
         assert_eq!(
             decrypt(&bad_version, "pass"),
-            Err(EnvPackError::UnsupportedVersion(2))
+            Err(SecureMyEnvError::UnsupportedVersion(2))
         );
 
         let short = encrypt("A=1", "pass").unwrap();
         assert_eq!(
             decrypt(&short[..MIN_FILE_LEN - 1], "pass"),
-            Err(EnvPackError::TruncatedPayload)
+            Err(SecureMyEnvError::TruncatedPayload)
         );
     }
 
@@ -255,6 +255,6 @@ mod tests {
             .unwrap();
 
         let packed = encode_envelope(&salt, &nonce, &ciphertext_and_tag);
-        assert_eq!(decrypt(&packed, passphrase), Err(EnvPackError::InvalidUtf8));
+        assert_eq!(decrypt(&packed, passphrase), Err(SecureMyEnvError::InvalidUtf8));
     }
 }

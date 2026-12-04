@@ -69,7 +69,7 @@ const nodePkg = require(path.join(repoRoot, "packages", "node", "src", "index.js
 
 const tempDirs = [];
 function makeTempDir(prefix) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `envpack_vscode_${prefix}_`));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `secure_my_env_vscode_${prefix}_`));
   tempDirs.push(dir);
   return dir;
 }
@@ -232,15 +232,15 @@ describe("Sidebar Webview HTML & Extension Activation", () => {
     ext.activate({ subscriptions: [] });
 
     assert.equal(registeredWebviews.length, 1);
-    assert.equal(registeredWebviews[0].viewType, "envpack.panel");
+    assert.equal(registeredWebviews[0].viewType, "secure-my-env.panel");
     assert.equal(registeredWebviews[0].options?.webviewOptions?.retainContextWhenHidden, false);
 
     const commandIds = registeredCommands.map((c) => c.id);
     assert.deepEqual(commandIds, [
-      "envpack.pack",
-      "envpack.packPaste",
-      "envpack.unpack",
-      "envpack.quickMenu",
+      "secure-my-env.pack",
+      "secure-my-env.packPaste",
+      "secure-my-env.unpack",
+      "secure-my-env.quickMenu",
     ]);
   });
 });

@@ -1,18 +1,19 @@
 [package]
-name = "envpack-cli"
+name = "secure-my-env-cli"
 description = "Standalone CLI binary for packing, unpacking, and merging encrypted .env bundles"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+authors.workspace = true
 license.workspace = true
 repository.workspace = true
 
 [[bin]]
-name = "envpack"
+name = "secure-my-env"
 path = "src/main.rs"
 
 [dependencies]
-envpack-core = { path = "../envpack-core" }
+secure-my-env-core = { path = "../secure-my-env-core" }
 clap.workspace = true
 dialoguer.workspace = true
 rpassword.workspace = true

@@ -184,7 +184,7 @@ jobs:
         run: |
           npm ci
           npm run package
-          npx ovsx publish envpack-*.vsix
+          npx ovsx publish secure-my-env-*.vsix
 
   publish-crates:
     name: Publish to crates.io
@@ -199,11 +199,11 @@ jobs:
         if: steps.auth.outputs.enabled == 'true'
       - uses: dtolnay/rust-toolchain@stable
         if: steps.auth.outputs.enabled == 'true'
-      - name: Publish envpack-core and envpack-cli
+      - name: Publish secure-my-env-core and secure-my-env-cli
         if: steps.auth.outputs.enabled == 'true'
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
         run: |
-          cargo publish -p envpack-core
+          cargo publish -p secure-my-env-core
           sleep 30
-          cargo publish -p envpack-cli
+          cargo publish -p secure-my-env-cli

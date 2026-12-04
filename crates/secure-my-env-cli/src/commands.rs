@@ -1,4 +1,4 @@
-//! Command handlers for the `envpack` CLI (`pack` and `unpack`).
+//! Command handlers for the `secure-my-env` CLI (`pack` and `unpack`).
 
 use std::{
     fs,
@@ -8,12 +8,12 @@ use std::{
 
 use clap::{Args, ValueEnum};
 use dialoguer::{Confirm, Select};
-use envpack_core::{
+use secure_my_env_core::{
     MergeStrategy, PASSPHRASE_TIP, Zeroizing, diff_env, ensure_gitignore_rules, merge_env,
     normalize_pasted_env, pack, parse_env, unpack,
 };
 
-/// Arguments for `envpack pack`.
+/// Arguments for `secure-my-env pack`.
 #[derive(Debug, Args)]
 pub struct PackArgs {
     /// Optional inline `.env` content to encrypt directly instead of reading a file.
@@ -41,7 +41,7 @@ pub struct PackArgs {
     pub no_gitignore: bool,
 }
 
-/// Strategy flag for `envpack unpack`.
+/// Strategy flag for `secure-my-env unpack`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
 pub enum CliStrategy {
     /// Replace local `.env` completely with decrypted content.
@@ -62,7 +62,7 @@ impl From<CliStrategy> for MergeStrategy {
     }
 }
 
-/// Arguments for `envpack unpack`.
+/// Arguments for `secure-my-env unpack`.
 #[derive(Debug, Args)]
 pub struct UnpackArgs {
     /// Path to the encrypted `.env.enc` input file.
@@ -90,7 +90,7 @@ pub struct UnpackArgs {
     pub no_gitignore: bool,
 }
 
-/// Executes `envpack pack`.
+/// Executes `secure-my-env pack`.
 ///
 /// # Errors
 /// Returns a user-facing error message if input resolution, passphrase input,
@@ -120,7 +120,7 @@ pub fn run_pack(args: PackArgs) -> Result<(), String> {
     Ok(())
 }
 
-/// Executes `envpack unpack`.
+/// Executes `secure-my-env unpack`.
 ///
 /// # Errors
 /// Returns a user-facing error message if the encrypted file is missing,
@@ -130,7 +130,7 @@ pub fn run_unpack(args: UnpackArgs) -> Result<(), String> {
         Ok(bytes) => bytes,
         Err(err) if err.kind() == ErrorKind::NotFound => {
             return Err(format!(
-                "encrypted file '{}' not found (run `envpack pack` first)",
+                "encrypted file '{}' not found (run `secure-my-env pack` first)",
                 args.input.display()
             ));
         }
@@ -381,7 +381,7 @@ mod tests {
                 .expect("system clock after epoch")
                 .as_nanos();
             let path = std::env::temp_dir().join(format!(
-                "envpack_cli_test_{label}_{}_{nanos}",
+                "secure_my_env_cli_test_{label}_{}_{nanos}",
                 std::process::id()
             ));
             fs::create_dir_all(&path).expect("create temp test dir");

@@ -1,44 +1,44 @@
-# envpack — Architecture & Technical Specification
+# secure-my-env (`SecureMyEnv`) — Architecture & Technical Specification
 
 ## 1. Overview: "One Rust Core, Every Platform"
 
-**envpack** is built around a single, memory-safe Rust engine (`envpack-core`) that encapsulates all cryptography, `.env` parsing, diff/merge logic, and `.gitignore` protection. Every user-facing interface delegates to this single source of truth so encryption formats, merge behavior, and security guarantees stay identical across terminals, editors, and language ecosystems.
+**`secure-my-env`** (**SecureMyEnv**, by **Incode BD**) is built around a single, memory-safe Rust engine (`secure-my-env-core`) that encapsulates all cryptography, `.env` parsing, diff/merge logic, and `.gitignore` protection. Every user-facing interface delegates to this single source of truth so encryption formats, merge behavior, and security guarantees stay identical across terminals, editors, and language ecosystems.
 
 ```text
-                        +------------------------+
-                        |      envpack-core      |
-                        |  Argon2id + AES-GCM    |
-                        |  .env Parser & Merge   |
-                        |  .gitignore Guard      |
-                        +-----------+------------+
-                                    |
-          +-------------------------+-------------------------+
-          |                         |                         |
-          v                         v                         v
-+-------------------+    +---------------------+    +-------------------+
-|    envpack-cli    |    |    envpack-wasm     |    |   PyO3 Bindings   |
-|  Native Rust CLI  |    |   (wasm-bindgen)    |    |     (Maturin)     |
-+-------------------+    +----------+----------+    +---------+---------+
-                                    |                         |
-                          +---------+---------+               v
-                          |                   |     +-------------------+
-                          v                   v     |  packages/python  |
-                +-----------------+ +--------------+ | pip install envpack|
-                |  packages/node  | |packages/vscode| +-------------------+
-                | npm i envpack   | |VS Code Ext.  |
-                +-----------------+ +--------------+
+                        +-----------------------------+
+                        |     secure-my-env-core      |
+                        |     Argon2id + AES-GCM      |
+                        |     .env Parser & Merge     |
+                        |     .gitignore Guard        |
+                        +--------------+--------------+
+                                       |
+           +---------------------------+---------------------------+
+           |                           |                           |
+           v                           v                           v
++---------------------+    +-----------------------+    +---------------------+
+|  secure-my-env-cli  |    |  secure-my-env-wasm   |    |    PyO3 Bindings    |
+|  Native Rust CLI    |    |    (wasm-bindgen)     |    |      (Maturin)      |
++---------------------+    +-----------+-----------+    +----------+----------+
+                                       |                           |
+                           +-----------+-----------+               v
+                           |                       |    +---------------------+
+                           v                       v    |   packages/python   |
+                +--------------------+   +------------+ | pip install         |
+                |   packages/node    |   |packages/   | |   secure-my-env     |
+                | npm i secure-my-env|   |   vscode   | +---------------------+
+                +--------------------+   +------------+
 ```
 
 ### Layer Responsibilities
 
 | Component | Path | Role |
 | :--- | :--- | :--- |
-| **Core Engine** | `crates/envpack-core` | Argon2id key derivation, AES-256-GCM encryption/decryption, `.env` parser/serializer, key-level diff & merge engine, `.gitignore` safety guard |
-| **Native CLI** | `crates/envpack-cli` | Standalone `envpack` binary (`envpack pack`, `envpack pack "<pasted>"`, `envpack unpack`) with interactive prompts and masked passphrase entry |
-| **WASM Bridge** | `crates/envpack-wasm` | Thin `wasm-bindgen` wrapper exposing `envpack-core` functions to JavaScript/TypeScript (`cdylib` + `rlib`) |
-| **Node.js / NPM** | `packages/node` | Cross-platform `envpack` NPM CLI (`npx envpack`, `npm i -g envpack`) powered by the compiled WASM module |
-| **VS Code Extension** | `packages/vscode` | Visual 1-click `[🔒 Pack Env]` and `[🔓 Unpack Env]` commands, conflict resolution quick-picks, and paste fallback UI backed by `envpack-wasm` |
-| **Python Package** | `packages/python` | Native Python CLI/library built with Maturin + PyO3 (`pip install envpack`) |
+| **Core Engine** | `crates/secure-my-env-core` | Argon2id key derivation, AES-256-GCM encryption/decryption, `.env` parser/serializer, key-level diff & merge engine, `.gitignore` safety guard |
+| **Native CLI** | `crates/secure-my-env-cli` | Standalone `secure-my-env` binary (`secure-my-env pack`, `secure-my-env pack "<pasted>"`, `secure-my-env unpack`) with interactive prompts and masked passphrase entry |
+| **WASM Bridge** | `crates/secure-my-env-wasm` | Thin `wasm-bindgen` wrapper exposing `secure-my-env-core` functions to JavaScript/TypeScript (`cdylib` + `rlib`) |
+| **Node.js / NPM** | `packages/node` | Cross-platform `secure-my-env` NPM CLI (`npx secure-my-env`, `npm i -g secure-my-env`) powered by the compiled WASM module |
+| **VS Code Extension** | `packages/vscode` | `SecureMyEnv` (`incodebd.secure-my-env`) — 1-click `[🔒 Pack Env]` and `[🔓 Unpack Env]` commands, conflict resolution quick-picks, and paste fallback UI backed by `secure-my-env-wasm` |
+| **Python Package** | `packages/python` | Native Python CLI/library built with Maturin + PyO3 (`pip install secure-my-env`, `import secure_my_env`) |
 
 ---
 
@@ -50,7 +50,7 @@ Every packed `.env.enc` file uses a compact, deterministic, self-identifying bin
 
 | Offset | Size (Bytes) | Field | Details |
 | :--- | :--- | :--- | :--- |
-| `0x00` | `8` | **Magic Header** | Fixed ASCII signature `ENVPACK\0` (`0x45 0x4E 0x56 0x50 0x41 0x43 0x4B 0x00`) |
+| `0x00` | `8` | **Magic Header** | Fixed ASCII signature `SMYENV1\0` (`0x53 0x4D 0x59 0x45 0x4E 0x56 0x31 0x00`) |
 | `0x08` | `1` | **Format Version** | Unsigned 8-bit integer (`0x01` for v1) |
 | `0x09` | `16` | **Salt** | 128-bit cryptographically random salt generated per pack for Argon2id |
 | `0x19` | `12` | **Nonce** | 96-bit cryptographically random nonce generated per pack for AES-256-GCM |
@@ -71,7 +71,7 @@ Every packed `.env.enc` file uses a compact, deterministic, self-identifying bin
    - **Additional Authenticated Data (AAD):** The 37-byte header prefix (`Magic Header || Version || Salt || Nonce`) is passed as AAD so any tampering with header bytes, version byte, salt, or nonce fails GCM verification.
    - Plaintext: UTF-8 encoded `.env` contents.
 3. **Validation on Unpack:**
-   - Verify Magic Header equals `ENVPACK\0` and Version is supported (`0x01`).
+   - Verify Magic Header equals `SMYENV1\0` and Version is supported (`0x01`).
    - Derive the 256-bit key from user passphrase and stored 16-byte Salt.
    - Authenticate and decrypt using stored 12-byte Nonce, 37-byte AAD, and trailing 16-byte GCM tag.
    - If authentication fails (wrong passphrase or corrupted/tampered file), fail immediately without writing or modifying any files on disk.
@@ -81,8 +81,8 @@ Every packed `.env.enc` file uses a compact, deterministic, self-identifying bin
 ## 3. Security Guarantees
 
 - **Memory Wiping (`zeroize`):** Passphrases, derived 256-bit encryption keys, and decrypted plaintext buffers are wrapped with `zeroize` / `Zeroizing` so sensitive material is scrubbed from RAM immediately after encryption or decryption completes or errors out.
-- **No Nonce or Salt Reuse:** Every `envpack pack` invocation generates a brand-new 16-byte salt and 12-byte nonce from the OS CSPRNG (`rand` / `getrandom`). Re-packing identical secrets with the same passphrase produces an entirely different ciphertext.
-- **`.gitignore` Auto-Guard:** Before completing a `pack` or `unpack` workflow, `envpack` inspects the project `.gitignore`. If missing or unprotected, it safely appends rules to ignore `.env` and `.env.*` while explicitly keeping `!.env.enc` and `!.env.example` tracked. Existing user ignore rules are preserved without overwriting.
+- **No Nonce or Salt Reuse:** Every `secure-my-env pack` invocation generates a brand-new 16-byte salt and 12-byte nonce from the OS CSPRNG (`rand` / `getrandom`). Re-packing identical secrets with the same passphrase produces an entirely different ciphertext.
+- **`.gitignore` Auto-Guard:** Before completing a `pack` or `unpack` workflow, `secure-my-env` inspects the project `.gitignore`. If missing or unprotected, it safely appends rules to ignore `.env` and `.env.*` while explicitly keeping `!.env.enc` and `!.env.example` tracked. Existing user ignore rules are preserved without overwriting.
 - **Zero Cloud & Zero Recovery Backdoor:** All crypto executes 100% locally on the user's machine. No keys, salts, hashes, or secrets leave the workstation.
 
 ---
@@ -92,20 +92,20 @@ Every packed `.env.enc` file uses a compact, deterministic, self-identifying bin
 ### 4.1 Auto-Read + Copy-Paste Fallback (`pack`)
 
 1. **Auto-Read Mode (Default):**
-   - When `envpack pack` runs (CLI or VS Code), `envpack` checks for `.env` in the workspace/current directory.
+   - When `secure-my-env pack` runs (CLI or VS Code), `secure-my-env` checks for `.env` in the workspace/current directory.
    - If `.env` exists and is non-empty, it reads the file directly, runs the `.gitignore` safety guard, prompts for a passphrase, and writes `.env.enc`.
 2. **Copy-Paste Fallback Mode:**
-   - **CLI:** Users can pass raw `.env` text directly (`envpack pack "PORT=3000\nDATABASE_URL=postgres://..."`), or if `.env` is missing, choose to paste multi-line variables interactively.
+   - **CLI:** Users can pass raw `.env` text directly (`secure-my-env pack "PORT=3000\nDATABASE_URL=postgres://..."`), or if `.env` is missing, choose to paste multi-line variables interactively.
    - **VS Code Extension:** If no `.env` file exists when clicking **`[🔒 Pack Env]`** (or when invoking paste mode), VS Code opens a visual multi-line paste prompt/editor box where developers can paste `.env` content directly.
    - Pasted input is validated/normalized by the `.env` parser before encryption (and optionally written to local `.env` if desired).
 
 ### 4.2 Interactive Merge Conflict Resolution (`unpack`)
 
-When running `envpack unpack`:
+When running `secure-my-env unpack`:
 
 1. **No local `.env` exists:** Decrypts `.env.enc` and writes `.env` cleanly after verifying `.gitignore` protection.
 2. **Local `.env` already exists:**
-   - `envpack-core` parses both the local `.env` and the decrypted `.env.enc` into key/entry ASTs.
+   - `secure-my-env-core` parses both the local `.env` and the decrypted `.env.enc` into key/entry ASTs.
    - Computes key-level differences: new keys in `.env.enc`, matching keys, and conflicting keys with different local values.
    - Prompts the user to choose one action:
      - **Overwrite:** Replace local `.env` completely with the decrypted `.env.enc` payload.
@@ -116,7 +116,7 @@ When running `envpack unpack`:
 
 Before prompting for a passphrase during `pack`, both the CLI and VS Code extension display a concise reminder:
 
-> *Tip: Use a strong passphrase you can reliably remember (or save it in a password manager). `envpack` encrypts 100% locally — lost passphrases cannot be recovered.*
+> *Tip: Use a strong passphrase you can reliably remember (or save it in a password manager). `secure-my-env` encrypts 100% locally — lost passphrases cannot be recovered.*
 
 During `pack`, the user is asked to enter and confirm the passphrase (masked input) to prevent accidental typos before creating `.env.enc`.
 
@@ -124,10 +124,10 @@ During `pack`, the user is asked to enter and confirm the passphrase (masked inp
 
 ## 5. Repository File Tree
 
-Complete file layout of the `envpack` repository (excluding `target/`, `node_modules/`, and `.git/`):
+Complete file layout of the `secure-my-env` repository (excluding `target/`, `node_modules/`, and `.git/`):
 
 ```text
-envpack/
+secure-my-env/
 ├── .github/
 │   └── workflows/
 │       ├── ci.yml
@@ -141,14 +141,14 @@ envpack/
 ├── assets/
 │   └── preview.svg
 ├── crates/
-│   ├── envpack-cli/
+│   ├── secure-my-env-cli/
 │   │   ├── Cargo.toml
 │   │   ├── src/
 │   │   │   ├── commands.rs
 │   │   │   └── main.rs
 │   │   └── tests/
 │   │       └── cli_integration.rs
-│   ├── envpack-core/
+│   ├── secure-my-env-core/
 │   │   ├── Cargo.toml
 │   │   └── src/
 │   │       ├── crypto.rs
@@ -158,7 +158,7 @@ envpack/
 │   │       ├── lib.rs
 │   │       ├── merge.rs
 │   │       └── parser.rs
-│   └── envpack-wasm/
+│   └── secure-my-env-wasm/
 │       ├── Cargo.toml
 │       └── src/
 │           └── lib.rs
@@ -171,7 +171,7 @@ envpack/
     ├── node/
     │   ├── README.md
     │   ├── bin/
-    │   │   └── envpack.js
+    │   │   └── secure-my-env.js
     │   ├── package.json
     │   ├── src/
     │   │   ├── index.d.ts
@@ -183,7 +183,7 @@ envpack/
     │   ├── Cargo.toml
     │   ├── pyproject.toml
     │   ├── python/
-    │   │   └── envpack/
+    │   │   └── secure_my_env/
     │   │       ├── __init__.py
     │   │       ├── __main__.py
     │   │       └── cli.py
@@ -195,8 +195,8 @@ envpack/
         ├── .vscodeignore
         ├── README.md
         ├── media/
-        │   ├── envpack-icon.svg
-        │   └── icon.png
+        │   ├── icon.png
+        │   └── secure-my-env-icon.svg
         ├── package-lock.json
         ├── package.json
         ├── src/

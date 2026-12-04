@@ -147,7 +147,7 @@ function printHelp(subcommand = null) {
       [
         "Encrypt a local .env file or pasted environment variables into .env.enc",
         "",
-        "Usage: envpack pack [PASTE] [OPTIONS]",
+        "Usage: secure-my-env pack [PASTE] [OPTIONS]",
         "",
         "Arguments:",
         "  [PASTE]                Optional inline .env content to encrypt directly",
@@ -169,7 +169,7 @@ function printHelp(subcommand = null) {
       [
         "Decrypt .env.enc and create or merge with local .env",
         "",
-        "Usage: envpack unpack [OPTIONS]",
+        "Usage: secure-my-env unpack [OPTIONS]",
         "",
         "Options:",
         "  -i, --input <PATH>          Encrypted .env.enc input file (default: .env.enc)",
@@ -186,9 +186,9 @@ function printHelp(subcommand = null) {
 
   console.log(
     [
-      `envpack ${version()} — Zero-friction encrypted .env packer and smart merger`,
+      `secure-my-env ${version()} — Zero-friction encrypted .env packer and smart merger`,
       "",
-      "Usage: envpack <COMMAND>",
+      "Usage: secure-my-env <COMMAND>",
       "",
       "Commands:",
       "  pack     Encrypt a local .env file or pasted environment variables into .env.enc",
@@ -213,7 +213,7 @@ function parseCliArgs(argv) {
 
   const command = argv[0];
   if (command !== "pack" && command !== "unpack") {
-    throw new Error(`unknown command '${command}'. Run \`envpack --help\` for usage.`);
+    throw new Error(`unknown command '${command}'. Run \`secure-my-env --help\` for usage.`);
   }
 
   const opts = {
@@ -392,7 +392,7 @@ async function runPack(opts, reader) {
 
 async function runUnpack(opts, reader) {
   if (!fs.existsSync(opts.input)) {
-    throw new Error(`encrypted file '${opts.input}' not found (run \`envpack pack\` first)`);
+    throw new Error(`encrypted file '${opts.input}' not found (run \`secure-my-env pack\` first)`);
   }
 
   const encrypted = fs.readFileSync(opts.input);
@@ -443,7 +443,7 @@ async function main() {
     return;
   }
   if (parsed.action === "version") {
-    console.log(`envpack ${version()}`);
+    console.log(`secure-my-env ${version()}`);
     return;
   }
 

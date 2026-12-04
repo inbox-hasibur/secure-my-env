@@ -1,4 +1,4 @@
-# AI Agent Governance Rules — `envpack`
+# AI Agent Governance Rules — `secure-my-env`
 
 Every AI coding agent operating in this repository **MUST** strictly follow all rules below.
 
@@ -7,7 +7,7 @@ Every AI coding agent operating in this repository **MUST** strictly follow all 
 ## Rule 1 — Natural Git Commits (STRICT)
 
 - Every git commit message **MUST** be **2 to 5 words in plain natural language**.
-  - Valid examples: `initialize envpack monorepo structure`, `add core encryption logic`, `login and registration`
+  - Valid examples: `initialize secure-my-env monorepo`, `add core encryption logic`, `login and registration`
 - **NEVER** use colons (`:`), Conventional Commit prefixes (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `style:`, `test:`), ticket/issue IDs, or robotic AI phrasing.
 - Always push verified commits to `origin main`.
 
@@ -31,14 +31,14 @@ After **EVERY** code change or task execution, the agent **MUST** always:
 
 ## Locked Completed Modules (DO NOT MODIFY)
 
-- `crates/envpack-core/src/**` (Sprint 1 pure core engine: crypto, format codec, parser, diff/merge, gitignore guard)
-- `crates/envpack-cli/src/**` (Sprint 2 interactive Rust CLI: `pack`, `pack "<pasted>"`, `unpack`, prompts, `.gitignore` guard)
-- `crates/envpack-wasm/src/**` (Sprint 3 WebAssembly bridge: `wasm-bindgen` exports, JSON diff/merge/gitignore helpers, `wasm32` `getrandom` config)
-- `packages/node/src/**` (Sprint 3 NPM programmatic API & TypeScript declarations over `envpack-wasm`)
-- `packages/node/bin/**` (Sprint 3 NPM CLI `envpack` with TTY masking, interactive paste/merge prompts, `.gitignore` guard)
+- `crates/secure-my-env-core/src/**` (Sprint 1 pure core engine: crypto, format codec `SMYENV1\0`, parser, diff/merge, gitignore guard)
+- `crates/secure-my-env-cli/src/**` (Sprint 2 interactive Rust CLI: `pack`, `pack "<pasted>"`, `unpack`, prompts, `.gitignore` guard)
+- `crates/secure-my-env-wasm/src/**` (Sprint 3 WebAssembly bridge: `wasm-bindgen` exports, JSON diff/merge/gitignore helpers, `wasm32` `getrandom` config)
+- `packages/node/src/**` (Sprint 3 NPM programmatic API & TypeScript declarations over `secure-my-env-wasm`)
+- `packages/node/bin/**` (Sprint 3 NPM CLI `secure-my-env` with TTY masking, interactive paste/merge prompts, `.gitignore` guard)
 - `packages/vscode/src/**` (Sprint 4 VS Code Extension TypeScript bridge, pure workspace service, commands, Activity Bar sidebar webview, and Status Bar integration)
-- `packages/python/src/**` (Sprint 5 PyO3 `_native` Rust extension bindings wrapping `envpack-core`)
-- `packages/python/python/**` (Sprint 5 Python API `envpack` and zero-dependency `envpack` CLI)
+- `packages/python/src/**` (Sprint 5 PyO3 `_native` Rust extension bindings wrapping `secure-my-env-core`)
+- `packages/python/python/**` (Sprint 5 Python API `secure_my_env` and zero-dependency `secure-my-env` CLI)
 
 ---
 

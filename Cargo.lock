@@ -304,38 +304,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "34aa73646ffb006b8f5147f3dc182bd4bcb190227ce861fc4a4844bf8e3cb2c0"
 
 [[package]]
-name = "envpack-cli"
-version = "0.1.0"
-dependencies = [
- "clap",
- "dialoguer",
- "envpack-core",
- "rpassword",
-]
-
-[[package]]
-name = "envpack-core"
-version = "0.1.0"
-dependencies = [
- "aes-gcm",
- "argon2",
- "rand",
- "thiserror",
- "zeroize",
-]
-
-[[package]]
-name = "envpack-wasm"
-version = "0.1.0"
-dependencies = [
- "envpack-core",
- "getrandom",
- "serde",
- "serde_json",
- "wasm-bindgen",
-]
-
-[[package]]
 name = "errno"
 version = "0.3.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -564,6 +532,38 @@ name = "rustversion"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
+
+[[package]]
+name = "secure-my-env-cli"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "dialoguer",
+ "rpassword",
+ "secure-my-env-core",
+]
+
+[[package]]
+name = "secure-my-env-core"
+version = "0.1.0"
+dependencies = [
+ "aes-gcm",
+ "argon2",
+ "rand",
+ "thiserror",
+ "zeroize",
+]
+
+[[package]]
+name = "secure-my-env-wasm"
+version = "0.1.0"
+dependencies = [
+ "getrandom",
+ "secure-my-env-core",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
 
 [[package]]
 name = "serde"

@@ -5,25 +5,25 @@ import {
   quickMenuCommand,
   unpackCommand,
 } from "./commands";
-import { EnvPackSidebarProvider } from "./sidebarProvider";
+import { SecureMyEnvSidebarProvider } from "./sidebarProvider";
 import { getWorkspaceStatus } from "./workspaceService";
 
 export * from "./coreBridge";
 export * from "./workspaceService";
-export { EnvPackSidebarProvider, escapeHtml, renderSidebarHtml } from "./sidebarProvider";
+export { SecureMyEnvSidebarProvider, escapeHtml, renderSidebarHtml } from "./sidebarProvider";
 
-/** Activates the EnvPack extension: registers sidebar, commands, Status Bar pill, and watchers. */
+/** Activates the SecureMyEnv extension: registers sidebar, commands, Status Bar pill, and watchers. */
 export function activate(context: vscode.ExtensionContext): void {
   const statusBar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
-  statusBar.command = "envpack.quickMenu";
+  statusBar.command = "secure-my-env.quickMenu";
 
-  let sidebarProvider: EnvPackSidebarProvider | undefined;
+  let sidebarProvider: SecureMyEnvSidebarProvider | undefined;
 
   const refreshStatusBar = () => {
     const folder = vscode.workspace.workspaceFolders?.[0];
     if (!folder) {
-      statusBar.text = "$(lock) EnvPack";
-      statusBar.tooltip = "EnvPack: Open a workspace to pack or unpack .env files";
+      statusBar.text = "$(lock) SecureMyEnv";
+      statusBar.tooltip = "SecureMyEnv: Open a workspace to pack or unpack .env files";
       statusBar.show();
       return;
     }
@@ -33,8 +33,8 @@ export function activate(context: vscode.ExtensionContext): void {
     const envSummary = status.hasEnv ? `.env (${status.envKeyCount} keys)` : "no .env";
     const giSummary = status.gitignoreProtected ? ".gitignore ok" : ".gitignore unprotected";
 
-    statusBar.text = status.hasEnvEnc ? "$(lock) EnvPack" : "$(unlock) EnvPack";
-    statusBar.tooltip = `EnvPack — ${envSummary} | ${encSummary} | ${giSummary}\nClick for Quick Actions`;
+    statusBar.text = status.hasEnvEnc ? "$(lock) SecureMyEnv" : "$(unlock) SecureMyEnv";
+    statusBar.tooltip = `SecureMyEnv — ${envSummary} | ${encSummary} | ${giSummary}\nClick for Quick Actions`;
     statusBar.show();
   };
 
@@ -43,7 +43,7 @@ export function activate(context: vscode.ExtensionContext): void {
     sidebarProvider?.refresh();
   };
 
-  sidebarProvider = new EnvPackSidebarProvider(refreshAll);
+  sidebarProvider = new SecureMyEnvSidebarProvider(refreshAll);
 
   const watcher = vscode.workspace.createFileSystemWatcher("**/{.env,.env.enc,.gitignore}");
   watcher.onDidCreate(refreshAll, undefined, context.subscriptions);
@@ -54,7 +54,7 @@ export function activate(context: vscode.ExtensionContext): void {
     statusBar,
     watcher,
     vscode.window.registerWebviewViewProvider(
-      EnvPackSidebarProvider.viewType,
+      SecureMyEnvSidebarProvider.viewType,
       sidebarProvider,
       {
         webviewOptions: {
@@ -63,16 +63,16 @@ export function activate(context: vscode.ExtensionContext): void {
       }
     ),
     vscode.workspace.onDidChangeWorkspaceFolders(refreshAll),
-    vscode.commands.registerCommand("envpack.pack", (uri?: vscode.Uri) =>
+    vscode.commands.registerCommand("secure-my-env.pack", (uri?: vscode.Uri) =>
       packCommand(uri, refreshAll)
     ),
-    vscode.commands.registerCommand("envpack.packPaste", (uri?: vscode.Uri) =>
+    vscode.commands.registerCommand("secure-my-env.packPaste", (uri?: vscode.Uri) =>
       packPasteCommand(uri, refreshAll)
     ),
-    vscode.commands.registerCommand("envpack.unpack", (uri?: vscode.Uri) =>
+    vscode.commands.registerCommand("secure-my-env.unpack", (uri?: vscode.Uri) =>
       unpackCommand(uri, refreshAll)
     ),
-    vscode.commands.registerCommand("envpack.quickMenu", () =>
+    vscode.commands.registerCommand("secure-my-env.quickMenu", () =>
       quickMenuCommand(refreshAll)
     )
   );

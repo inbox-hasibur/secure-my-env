@@ -39,7 +39,7 @@ function formatByteSize(bytes: number): string {
   return `${(bytes / 1024).toFixed(1)} KB`;
 }
 
-/** Renders the theme-native HTML/CSS/JS for the EnvPack Activity Bar sidebar webview. */
+/** Renders the theme-native HTML/CSS/JS for the SecureMyEnv Activity Bar sidebar webview. */
 export function renderSidebarHtml(params: SidebarRenderParams): string {
   const safeNonce = escapeHtml(params.nonce);
   const safeTip = escapeHtml(params.passphraseTip);
@@ -86,7 +86,7 @@ export function renderSidebarHtml(params: SidebarRenderParams): string {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${safeNonce}'; script-src 'nonce-${safeNonce}';" />
-  <title>EnvPack</title>
+  <title>SecureMyEnv</title>
   <style nonce="${safeNonce}">
     * {
       box-sizing: border-box;
@@ -416,9 +416,9 @@ export function renderSidebarHtml(params: SidebarRenderParams): string {
 </html>`;
 }
 
-/** Provides the EnvPack Activity Bar sidebar webview (`envpack.panel`). */
-export class EnvPackSidebarProvider implements vscode.WebviewViewProvider {
-  public static readonly viewType = "envpack.panel";
+/** Provides the SecureMyEnv Activity Bar sidebar webview (`secure-my-env.panel`). */
+export class SecureMyEnvSidebarProvider implements vscode.WebviewViewProvider {
+  public static readonly viewType = "secure-my-env.panel";
 
   private view?: vscode.WebviewView;
   private feedback: SidebarFeedback | null = null;

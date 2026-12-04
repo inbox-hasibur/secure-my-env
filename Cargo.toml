@@ -1,9 +1,9 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/envpack-core",
-    "crates/envpack-cli",
-    "crates/envpack-wasm",
+    "crates/secure-my-env-core",
+    "crates/secure-my-env-cli",
+    "crates/secure-my-env-wasm",
 ]
 exclude = ["packages/python"]
 
@@ -11,8 +11,9 @@ exclude = ["packages/python"]
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.85"
+authors = ["Incode BD <contact@incodebd.com>"]
 license = "MIT"
-repository = "https://github.com/inbox-hasibur/envpack"
+repository = "https://github.com/inbox-hasibur/secure-my-env"
 
 [workspace.dependencies]
 aes-gcm = { version = "0.11.1", features = ["zeroize"] }

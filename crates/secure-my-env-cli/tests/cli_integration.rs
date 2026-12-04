@@ -1,4 +1,4 @@
-//! End-to-end integration tests driving the compiled `envpack` CLI binary.
+//! End-to-end integration tests driving the compiled `secure-my-env` CLI binary.
 
 use std::{
     fs,
@@ -22,7 +22,7 @@ impl TempDir {
             .expect("system clock after epoch")
             .as_nanos();
         let path = std::env::temp_dir().join(format!(
-            "envpack_int_{name}_{}_{seq}_{nanos}",
+            "secure_my_env_int_{name}_{}_{seq}_{nanos}",
             std::process::id()
         ));
         fs::create_dir_all(&path).expect("create integration test temp directory");
@@ -40,13 +40,13 @@ impl Drop for TempDir {
     }
 }
 
-fn run_envpack(cwd: &Path, args: &[&str], envs: &[(&str, &str)]) -> Output {
-    let mut cmd = Command::new(env!("CARGO_BIN_EXE_envpack"));
+fn run_cli(cwd: &Path, args: &[&str], envs: &[(&str, &str)]) -> Output {
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_secure-my-env"));
     cmd.current_dir(cwd).args(args);
     for &(key, val) in envs {
         cmd.env(key, val);
     }
-    cmd.output().expect("execute envpack binary")
+    cmd.output().expect("execute secure-my-env binary")
 }
 
 #[test]
@@ -55,7 +55,7 @@ fn pack_auto_reads_env_and_updates_gitignore() {
     let env_content = "# Service config\nPORT=8080\nDATABASE_URL=\"postgres://localhost/db\"\n";
     fs::write(dir.path().join(".env"), env_content).unwrap();
 
-    let output = run_envpack(dir.path(), &["pack", "--password", "pack-pass"], &[]);
+    let output = run_cli(dir.path(), &["pack", "--password", "pack-pass"], &[]);
     assert!(
         output.status.success(),
         "stderr: {}",
@@ -76,7 +76,7 @@ fn pack_inline_paste_works_without_local_env_file() {
     let dir = TempDir::new("pack_inline_paste");
     assert!(!dir.path().join(".env").exists());
 
-    let pack_out = run_envpack(
+    let pack_out = run_cli(
         dir.path(),
         &["pack", "PORT=3000\\nSECRET=hello", "--password", "paste-pw"],
         &[],
@@ -89,7 +89,7 @@ fn pack_inline_paste_works_without_local_env_file() {
     assert!(dir.path().join(".env.enc").exists());
     assert!(!dir.path().join(".env").exists());
 
-    let unpack_out = run_envpack(dir.path(), &["unpack", "--password", "paste-pw"], &[]);
+    let unpack_out = run_cli(dir.path(), &["unpack", "--password", "paste-pw"], &[]);
     assert!(
         unpack_out.status.success(),
         "stderr: {}",
@@ -108,7 +108,7 @@ fn unpack_into_clean_folder_restores_exact_env_and_gitignore() {
     let original = "# Team defaults\nAPP_ENV=development\nAPI_KEY=\"val with # hash\"\n";
 
     fs::write(source.path().join(".env"), original).unwrap();
-    let pack_out = run_envpack(source.path(), &["pack", "--password", "clean-pw"], &[]);
+    let pack_out = run_cli(source.path(), &["pack", "--password", "clean-pw"], &[]);
     assert!(pack_out.status.success());
 
     fs::copy(
@@ -117,7 +117,7 @@ fn unpack_into_clean_folder_restores_exact_env_and_gitignore() {
     )
     .unwrap();
 
-    let unpack_out = run_envpack(target.path(), &["unpack", "--password", "clean-pw"], &[]);
+    let unpack_out = run_cli(target.path(), &["unpack", "--password", "clean-pw"], &[]);
     assert!(
         unpack_out.status.success(),
         "stderr: {}",
@@ -140,12 +140,12 @@ fn unpack_merge_overwrite_and_skip_strategies_behave_accurately() {
     let local_initial = "# Preserve comment\nPORT=9000\nSAME=unchanged\nLOCAL_ONLY=keep\n";
 
     fs::write(dir.path().join(".env"), incoming).unwrap();
-    let pack_out = run_envpack(dir.path(), &["pack", "--password", "merge-pw"], &[]);
+    let pack_out = run_cli(dir.path(), &["pack", "--password", "merge-pw"], &[]);
     assert!(pack_out.status.success());
 
     // Skip preserves local .env byte-for-byte
     fs::write(dir.path().join(".env"), local_initial).unwrap();
-    let skip_out = run_envpack(
+    let skip_out = run_cli(
         dir.path(),
         &["unpack", "--strategy", "skip", "--password", "merge-pw"],
         &[],
@@ -157,7 +157,7 @@ fn unpack_merge_overwrite_and_skip_strategies_behave_accurately() {
     );
 
     // Merge preserves local comments/values and appends only NEW_KEY
-    let merge_out = run_envpack(
+    let merge_out = run_cli(
         dir.path(),
         &["unpack", "--strategy", "merge", "--password", "merge-pw"],
         &[],
@@ -179,7 +179,7 @@ fn unpack_merge_overwrite_and_skip_strategies_behave_accurately() {
     );
 
     // Overwrite replaces local .env completely
-    let overwrite_out = run_envpack(
+    let overwrite_out = run_cli(
         dir.path(),
         &[
             "unpack",
@@ -201,13 +201,13 @@ fn unpack_merge_overwrite_and_skip_strategies_behave_accurately() {
 fn unpack_with_wrong_passphrase_exits_nonzero_without_modifying_local_env() {
     let dir = TempDir::new("wrong_passphrase");
     fs::write(dir.path().join(".env"), "SECRET=incoming\n").unwrap();
-    let pack_out = run_envpack(dir.path(), &["pack", "--password", "correct-pw"], &[]);
+    let pack_out = run_cli(dir.path(), &["pack", "--password", "correct-pw"], &[]);
     assert!(pack_out.status.success());
 
     let local_bytes = b"# Do not touch\nSECRET=local_value\n";
     fs::write(dir.path().join(".env"), local_bytes).unwrap();
 
-    let unpack_out = run_envpack(
+    let unpack_out = run_cli(
         dir.path(),
         &[
             "unpack",
@@ -232,10 +232,10 @@ fn password_env_flag_packs_and_unpacks_without_cli_secret_arg() {
     let expected = "TOKEN=via_env_var\n";
     fs::write(dir.path().join(".env"), expected).unwrap();
 
-    let pack_out = run_envpack(
+    let pack_out = run_cli(
         dir.path(),
-        &["pack", "--password-env", "ENVPACK_TEST_SECRET"],
-        &[("ENVPACK_TEST_SECRET", "env-secret-pass")],
+        &["pack", "--password-env", "SECURE_MY_ENV_TEST_SECRET"],
+        &[("SECURE_MY_ENV_TEST_SECRET", "env-secret-pass")],
     );
     assert!(
         pack_out.status.success(),
@@ -245,10 +245,10 @@ fn password_env_flag_packs_and_unpacks_without_cli_secret_arg() {
 
     fs::remove_file(dir.path().join(".env")).unwrap();
 
-    let unpack_out = run_envpack(
+    let unpack_out = run_cli(
         dir.path(),
-        &["unpack", "--password-env", "ENVPACK_TEST_SECRET"],
-        &[("ENVPACK_TEST_SECRET", "env-secret-pass")],
+        &["unpack", "--password-env", "SECURE_MY_ENV_TEST_SECRET"],
+        &[("SECURE_MY_ENV_TEST_SECRET", "env-secret-pass")],
     );
     assert!(
         unpack_out.status.success(),
@@ -260,9 +260,9 @@ fn password_env_flag_packs_and_unpacks_without_cli_secret_arg() {
         expected
     );
 
-    let missing_env = run_envpack(
+    let missing_env = run_cli(
         dir.path(),
-        &["unpack", "--password-env", "ENVPACK_UNSET_SECRET_XYZ"],
+        &["unpack", "--password-env", "SECURE_MY_ENV_UNSET_SECRET_XYZ"],
         &[],
     );
     assert!(!missing_env.status.success());

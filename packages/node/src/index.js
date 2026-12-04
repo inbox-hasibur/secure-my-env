@@ -5,7 +5,7 @@ const path = require("node:path");
 
 function loadWasm() {
   try {
-    return require("../pkg/envpack_wasm.js");
+    return require("../pkg/secure_my_env_wasm.js");
   } catch (err) {
     if (
       err &&
@@ -22,7 +22,7 @@ const wasm = loadWasm();
 /** User-facing reminder displayed before creating a passphrase during `pack`. */
 const PASSPHRASE_TIP = wasm.passphrase_tip();
 
-/** Returns the `envpack` core version string. */
+/** Returns the `secure-my-env` core version string. */
 function version() {
   return wasm.version();
 }
@@ -65,7 +65,7 @@ function countKeys(envContent) {
   return diffEnv("", envContent).added.length;
 }
 
-/** Ensures `.gitignore` in the directory of `targetFilePath` includes `envpack` safety rules. */
+/** Ensures `.gitignore` in the directory of `targetFilePath` includes `secure-my-env` safety rules. */
 function applyGitignoreGuard(targetFilePath) {
   const dir = path.dirname(path.resolve(targetFilePath));
   const gitignorePath = path.join(dir, ".gitignore");
@@ -139,7 +139,7 @@ function unpackFile(options = {}) {
   } = options;
 
   if (!fs.existsSync(inputPath)) {
-    throw new Error(`encrypted file '${inputPath}' not found (run envpack pack first)`);
+    throw new Error(`encrypted file '${inputPath}' not found (run secure-my-env pack first)`);
   }
 
   const encrypted = fs.readFileSync(inputPath);

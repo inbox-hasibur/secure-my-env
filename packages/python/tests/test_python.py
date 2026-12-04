@@ -8,7 +8,7 @@ import sys
 import tempfile
 import unittest
 
-import envpack
+import secure_my_env
 
 
 PKG_ROOT = Path(__file__).resolve().parent.parent
@@ -16,11 +16,11 @@ REPO_ROOT = PKG_ROOT.parent.parent
 
 
 def _resolve_rust_binary() -> Path:
-    exe_name = "envpack.exe" if sys.platform == "win32" else "envpack"
+    exe_name = "secure-my-env.exe" if sys.platform == "win32" else "secure-my-env"
     debug_bin = REPO_ROOT / "target" / "debug" / exe_name
     if not debug_bin.exists():
         subprocess.run(
-            ["cargo", "build", "-p", "envpack-cli"],
+            ["cargo", "build", "-p", "secure-my-env-cli"],
             cwd=REPO_ROOT,
             check=True,
         )
@@ -34,7 +34,7 @@ def _run_py_cli(cwd: Path, args: list[str], *, stdin_text: str | None = None, en
     if env:
         merged_env.update(env)
     return subprocess.run(
-        [sys.executable, "-m", "envpack", *args],
+        [sys.executable, "-m", "secure_my_env", *args],
         cwd=cwd,
         input=stdin_text,
         text=True,
@@ -46,22 +46,22 @@ def _run_py_cli(cwd: Path, args: list[str], *, stdin_text: str | None = None, en
 
 class TestPythonApi(unittest.TestCase):
     def test_pack_unpack_round_trip_and_wrong_passphrase(self) -> None:
-        sample = "# Config\nPORT=8000\nGREETING=\"হ্যালো envpack 🔐\"\n"
-        packed = envpack.pack(sample, "py-secret-pw")
+        sample = "# Config\nPORT=8000\nGREETING=\"হ্যালো secure-my-env 🔐\"\n"
+        packed = secure_my_env.pack(sample, "py-secret-pw")
         self.assertIsInstance(packed, bytes)
         self.assertGreaterEqual(len(packed), 53)
 
-        unpacked = envpack.unpack(packed, "py-secret-pw")
+        unpacked = secure_my_env.unpack(packed, "py-secret-pw")
         self.assertEqual(unpacked, sample)
 
         with self.assertRaises(ValueError):
-            envpack.unpack(packed, "wrong-password")
+            secure_my_env.unpack(packed, "wrong-password")
 
     def test_diff_merge_and_ensure_gitignore(self) -> None:
         local = "# Local comment\nPORT=9000\nSAME=ok\n"
         incoming = "PORT=3000\nSAME=ok\nNEW_KEY=from_bundle\n"
 
-        diff = envpack.diff_env(local, incoming)
+        diff = secure_my_env.diff_env(local, incoming)
         self.assertEqual(diff["added"], ["NEW_KEY"])
         self.assertEqual(diff["unchanged"], ["SAME"])
         self.assertEqual(len(diff["conflicting"]), 1)
@@ -69,28 +69,28 @@ class TestPythonApi(unittest.TestCase):
         self.assertEqual(diff["conflicting"][0]["local_value"], "9000")
         self.assertEqual(diff["conflicting"][0]["incoming_value"], "3000")
 
-        merged = envpack.merge_env(local, incoming, "merge")
+        merged = secure_my_env.merge_env(local, incoming, "merge")
         self.assertTrue(merged["applied"])
         self.assertEqual(
             merged["content"],
             "# Local comment\nPORT=9000\nSAME=ok\nNEW_KEY=from_bundle\n",
         )
 
-        overwritten = envpack.merge_env(local, incoming, "overwrite")
+        overwritten = secure_my_env.merge_env(local, incoming, "overwrite")
         self.assertTrue(overwritten["applied"])
         self.assertEqual(overwritten["content"], incoming)
 
-        skipped = envpack.merge_env(local, incoming, "skip")
+        skipped = secure_my_env.merge_env(local, incoming, "skip")
         self.assertFalse(skipped["applied"])
         self.assertEqual(skipped["content"], local)
 
-        gi_created = envpack.ensure_gitignore("target/\n")
+        gi_created = secure_my_env.ensure_gitignore("target/\n")
         self.assertTrue(gi_created["changed"])
         self.assertEqual(
             gi_created["added_rules"], [".env", ".env.*", "!.env.enc", "!.env.example"]
         )
 
-        gi_repeat = envpack.ensure_gitignore(gi_created["content"])
+        gi_repeat = secure_my_env.ensure_gitignore(gi_created["content"])
         self.assertFalse(gi_repeat["changed"])
         self.assertEqual(gi_repeat["added_rules"], [])
 
@@ -101,13 +101,13 @@ class TestPythonApi(unittest.TestCase):
             enc_path = root / ".env.enc"
             env_path.write_bytes(b"A=1\nB=2\n")
 
-            pack_res = envpack.pack_file(env_path, enc_path, passphrase="file-pw")
+            pack_res = secure_my_env.pack_file(env_path, enc_path, passphrase="file-pw")
             self.assertEqual(pack_res["key_count"], 2)
             self.assertTrue(enc_path.exists())
             self.assertTrue(pack_res["gitignore"]["changed"])
 
             env_path.unlink()
-            unpack_res = envpack.unpack_file(enc_path, env_path, passphrase="file-pw")
+            unpack_res = secure_my_env.unpack_file(enc_path, env_path, passphrase="file-pw")
             self.assertEqual(unpack_res["action"], "created")
             self.assertEqual(env_path.read_bytes(), b"A=1\nB=2\n")
 
@@ -118,7 +118,7 @@ class TestPythonCli(unittest.TestCase):
             root = Path(tmp)
             ver = _run_py_cli(root, ["--version"])
             self.assertEqual(ver.returncode, 0, ver.stderr)
-            self.assertRegex(ver.stdout.strip(), r"^envpack \d+\.\d+\.\d+$")
+            self.assertRegex(ver.stdout.strip(), r"^secure-my-env \d+\.\d+\.\d+$")
 
             src = root / "src"
             dst = root / "dst"
@@ -172,8 +172,8 @@ class TestPythonCli(unittest.TestCase):
 
             pack_env = _run_py_cli(
                 strat_dir,
-                ["pack", "--password-env", "PY_ENVPACK_SECRET"],
-                env={"PY_ENVPACK_SECRET": "env-pass-123"},
+                ["pack", "--password-env", "PY_SECURE_MY_ENV_SECRET"],
+                env={"PY_SECURE_MY_ENV_SECRET": "env-pass-123"},
             )
             self.assertEqual(pack_env.returncode, 0, pack_env.stderr)
 
@@ -188,8 +188,8 @@ class TestPythonCli(unittest.TestCase):
 
             skip = _run_py_cli(
                 strat_dir,
-                ["unpack", "--strategy", "skip", "--password-env", "PY_ENVPACK_SECRET"],
-                env={"PY_ENVPACK_SECRET": "env-pass-123"},
+                ["unpack", "--strategy", "skip", "--password-env", "PY_SECURE_MY_ENV_SECRET"],
+                env={"PY_SECURE_MY_ENV_SECRET": "env-pass-123"},
             )
             self.assertEqual(skip.returncode, 0, skip.stderr)
             self.assertEqual((strat_dir / ".env").read_bytes(), local_initial.encode("utf-8"))

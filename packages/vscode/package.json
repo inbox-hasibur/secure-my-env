@@ -1,13 +1,17 @@
 {
-  "name": "envpack",
-  "displayName": "EnvPack",
+  "name": "secure-my-env",
+  "displayName": "SecureMyEnv",
   "description": "Encrypt .env files into GitHub-safe .env.enc with smart interactive merge",
   "version": "0.1.0",
-  "publisher": "envpack",
+  "publisher": "incodebd",
+  "author": {
+    "name": "Incode BD",
+    "email": "contact@incodebd.com"
+  },
   "license": "MIT",
   "icon": "media/icon.png",
-  "repository": "https://github.com/inbox-hasibur/envpack",
-  "homepage": "https://github.com/inbox-hasibur/envpack#readme",
+  "repository": "https://github.com/inbox-hasibur/secure-my-env",
+  "homepage": "https://github.com/inbox-hasibur/secure-my-env#readme",
   "engines": {
     "vscode": "^1.85.0"
   },
@@ -21,60 +25,60 @@
     "viewsContainers": {
       "activitybar": [
         {
-          "id": "envpack",
-          "title": "EnvPack",
-          "icon": "media/envpack-icon.svg"
+          "id": "secure-my-env",
+          "title": "SecureMyEnv",
+          "icon": "media/secure-my-env-icon.svg"
         }
       ]
     },
     "views": {
-      "envpack": [
+      "secure-my-env": [
         {
           "type": "webview",
-          "id": "envpack.panel",
-          "name": "EnvPack"
+          "id": "secure-my-env.panel",
+          "name": "SecureMyEnv"
         }
       ]
     },
     "commands": [
       {
-        "command": "envpack.pack",
-        "title": "EnvPack: Pack .env",
+        "command": "secure-my-env.pack",
+        "title": "SecureMyEnv: Pack .env",
         "icon": "$(lock)"
       },
       {
-        "command": "envpack.packPaste",
-        "title": "EnvPack: Paste & Pack .env",
+        "command": "secure-my-env.packPaste",
+        "title": "SecureMyEnv: Paste & Pack .env",
         "icon": "$(clippy)"
       },
       {
-        "command": "envpack.unpack",
-        "title": "EnvPack: Unpack .env.enc",
+        "command": "secure-my-env.unpack",
+        "title": "SecureMyEnv: Unpack .env.enc",
         "icon": "$(unlock)"
       },
       {
-        "command": "envpack.quickMenu",
-        "title": "EnvPack: Quick Actions"
+        "command": "secure-my-env.quickMenu",
+        "title": "SecureMyEnv: Quick Actions"
       }
     ],
     "menus": {
       "explorer/context": [
         {
-          "command": "envpack.pack",
+          "command": "secure-my-env.pack",
           "when": "resourceFilename == .env",
-          "group": "envpack@1"
+          "group": "secure-my-env@1"
         },
         {
-          "command": "envpack.unpack",
+          "command": "secure-my-env.unpack",
           "when": "resourceFilename == .env.enc",
-          "group": "envpack@2"
+          "group": "secure-my-env@2"
         }
       ]
     }
   },
   "scripts": {
-    "build:wasm": "wasm-pack build ../../crates/envpack-wasm --target nodejs --out-dir ../../packages/vscode/pkg",
-    "build": "esbuild src/extension.ts --bundle --platform=node --format=cjs --external:vscode --external:../pkg/envpack_wasm.js --outfile=dist/extension.js",
+    "build:wasm": "wasm-pack build ../../crates/secure-my-env-wasm --target nodejs --out-dir ../../packages/vscode/pkg",
+    "build": "esbuild src/extension.ts --bundle --platform=node --format=cjs --external:vscode --external:../pkg/secure_my_env_wasm.js --outfile=dist/extension.js",
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/vscode.test.mjs",
     "package": "npm run build:wasm && npm run build && vsce package --no-dependencies"

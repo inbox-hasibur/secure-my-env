@@ -1,14 +1,15 @@
 {
-  "name": "envpack-cli",
+  "name": "secure-my-env",
   "version": "0.1.0",
   "description": "Encrypted .env sharing and smart diff/merge CLI powered by Rust & WebAssembly",
+  "author": "Incode BD <contact@incodebd.com>",
   "license": "MIT",
-  "repository": "https://github.com/inbox-hasibur/envpack",
-  "homepage": "https://github.com/inbox-hasibur/envpack#readme",
+  "repository": "https://github.com/inbox-hasibur/secure-my-env",
+  "homepage": "https://github.com/inbox-hasibur/secure-my-env#readme",
   "main": "./src/index.js",
   "types": "./src/index.d.ts",
   "bin": {
-    "envpack": "./bin/envpack.js"
+    "secure-my-env": "./bin/secure-my-env.js"
   },
   "files": [
     "bin",
@@ -28,7 +29,7 @@
     "cli"
   ],
   "scripts": {
-    "build:wasm": "wasm-pack build ../../crates/envpack-wasm --target nodejs --out-dir ../../packages/node/pkg",
+    "build:wasm": "wasm-pack build ../../crates/secure-my-env-wasm --target nodejs --out-dir ../../packages/node/pkg",
     "prepublishOnly": "node -e \"require('node:fs').copyFileSync('../../README.md','README.md')\" && npm run build:wasm",
     "test": "node --test tests/node.test.mjs"
   }

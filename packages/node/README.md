@@ -1,4 +1,4 @@
-# envpack-cli
+# secure-my-env
 
 **Zero-friction encrypted `.env` packer and smart merger powered by Rust & WebAssembly.**
 
@@ -8,26 +8,26 @@ Encrypt local `.env` files into GitHub-safe `.env.enc` bundles with `Argon2id` +
 
 ```bash
 # Install globally or run via npx
-npm i -g envpack-cli
-npx envpack-cli pack
+npm i -g secure-my-env
+npx secure-my-env pack
 
 # Pack local .env -> .env.enc (auto-protects .gitignore)
-envpack pack
+secure-my-env pack
 
 # Pack directly from pasted variables without a .env file
-envpack pack "PORT=3000\nAPI_KEY=secret"
+secure-my-env pack "PORT=3000\nAPI_KEY=secret"
 
 # Decrypt .env.enc -> .env with interactive Merge / Overwrite / Skip
-envpack unpack
+secure-my-env unpack
 ```
 
 ## Programmatic API
 
 ```js
-const { pack, unpack, diffEnv, mergeEnv, ensureGitignore } = require("envpack-cli");
+const { pack, unpack, diffEnv, mergeEnv, ensureGitignore } = require("secure-my-env");
 
 const encrypted = pack("PORT=3000\nAPI_KEY=secret\n", "my-passphrase");
 const plaintext = unpack(encrypted, "my-passphrase");
 ```
 
-Full documentation and multi-platform tools: https://github.com/inbox-hasibur/envpack
+Full documentation and multi-platform tools: https://github.com/inbox-hasibur/secure-my-env

@@ -43,7 +43,7 @@ jobs:
       - name: Install wasm-pack
         run: npm install -g wasm-pack
       - name: Build Rust CLI for cross-compatibility tests
-        run: cargo build -p envpack-cli
+        run: cargo build -p secure-my-env-cli
       - name: Build Node WASM & run tests
         working-directory: packages/node
         run: |
@@ -88,7 +88,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Build Rust CLI for cross-compatibility tests
-        run: cargo build -p envpack-cli
+        run: cargo build -p secure-my-env-cli
       - name: Install Maturin, build extension, and run unittest
         working-directory: packages/python
         run: |

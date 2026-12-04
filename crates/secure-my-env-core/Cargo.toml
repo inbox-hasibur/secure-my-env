@@ -1,9 +1,10 @@
 [package]
-name = "envpack-core"
-description = "Core encryption, .env parser, diff/merge engine, and .gitignore safety guard for envpack"
+name = "secure-my-env-core"
+description = "Core encryption, .env parser, diff/merge engine, and .gitignore safety guard for secure-my-env"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+authors.workspace = true
 license.workspace = true
 repository.workspace = true
 

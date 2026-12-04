@@ -6,7 +6,16 @@ All notable repository milestones, changes, fixes, and verification results are 
 
 ## 2026-12-04
 
-### Showcase README, Package Alignment & Automated CI/Release Workflows
+### Full Brand & Package Rename (`envpack` -> `secure-my-env` / `SecureMyEnv` / `Incode BD`)
+- Executed full rebrand across all crates, packages, tests, assets, CI/CD, and documentation after `UNLOCK ALL` permission:
+  - Renamed workspace crates (`crates/envpack-core`, `crates/envpack-cli`, `crates/envpack-wasm` -> `crates/secure-my-env-core`, `crates/secure-my-env-cli`, `crates/secure-my-env-wasm`), binary name (`secure-my-env`), error type (`SecureMyEnvError`), `.gitignore` header (`# secure-my-env`), `.env.enc` v1 magic signature (`b"SMYENV1\0"`), and workspace `authors`/`repository` (`Incode BD <contact@incodebd.com>`, `https://github.com/inbox-hasibur/secure-my-env`).
+  - Updated `packages/node` (`"name": "secure-my-env"`, `bin/secure-my-env.js`, WASM glue import `secure_my_env_wasm.js`, `packages/node/README.md`, `tests/node.test.mjs`).
+  - Updated `packages/vscode` (`"name": "secure-my-env"`, `"displayName": "SecureMyEnv"`, `"publisher": "incodebd"`, `author` Incode BD, `media/secure-my-env-icon.svg`, view/command IDs `secure-my-env.*`, `SecureMyEnvSidebarProvider`, `.vscodeignore`, `package-lock.json`, `README.md`, `tests/vscode.test.mjs`).
+  - Updated `packages/python` (`secure_my_env_py`, PyPI `name = "secure-my-env"`, `[project.scripts] secure-my-env`, `python/secure_my_env/`, `src/lib.rs`, `tests/test_python.py`).
+  - Updated `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `LICENSE` (`Incode BD <contact@incodebd.com>`), `assets/preview.svg`, `README.md`, `documentation/about_project.md`, `documentation/backlog.md`, `documentation/codebase_map.md`, and re-locked all renamed modules in `AGENTS.md`.
+- **Checks:** `cargo test --workspace` (`38 passed, 0 failed`), `cargo clippy --workspace --all-targets -- -D warnings` (`0 warnings`), `cargo clippy --manifest-path packages/python/Cargo.toml --all-targets -- -D warnings` (`0 warnings`), `packages/node` `npm run build:wasm` + `npm test` (`8 passed, 0 failed`), `packages/vscode` `npm run build:wasm` + `typecheck` + `build` + `npm test` (`7 passed, 0 failed`) + `vsce package` (`secure-my-env-0.1.0.vsix`: 9 files, `65.42 KB`), `packages/python` `maturin develop` (`secure_my_env-0.1.0-cp39-abi3-win_amd64.whl`) + `secure-my-env.exe --version` (`secure-my-env 0.1.0`) + `unittest` (`Ran 6 tests -> OK`), SVG XML + JSON + `js-yaml` validation (`SVG_AND_JSON_OK`, `YAML_OK`).
+
+### Showcase README, Package Alignment & Automated CI/Release Workflows (`2f9d179`)
 - Added MIT `LICENSE` (`Copyright (c) 2026 EnvPack`) and `assets/preview.svg` (`1200x630` dark-mode showcase graphic illustrating the EnvPack IDE Sidebar + Terminal `pack`/`unpack` side-by-side).
 - Overhauled `README.md` with a centered hero banner (`packages/vscode/media/icon.png`, Shields.io badges, `assets/preview.svg`), concise feature highlights, cross-platform `Quick Start` (`envpack-cli` on npm/PyPI/Cargo, `envpack` on VS Code Marketplace/Open VSX), and collapsible `Tech Stack & Architecture`.
 - Aligned package metadata: updated `packages/node/package.json` (`"name": "envpack-cli"`, `"license": "MIT"`, GitHub repository/homepage links, `prepublishOnly` syncing root `README.md`), added `packages/node/README.md`, and updated `packages/vscode/package.json` (`"license": "MIT"`, repository/homepage links).

@@ -1,16 +1,16 @@
 //! Versioned `.env.enc` binary container codec.
 //!
 //! Layout for format v1:
-//! - `[0..8]`   Magic signature (`b"ENVPACK\0"`)
+//! - `[0..8]`   Magic signature (`b"SMYENV1\0"`)
 //! - `[8..9]`   Format version (`0x01`)
 //! - `[9..25]`  Argon2id 16-byte random salt
 //! - `[25..37]` AES-256-GCM 12-byte random nonce
 //! - `[37..]`   AES-256-GCM ciphertext + 16-byte authentication tag
 
-use crate::error::EnvPackError;
+use crate::error::SecureMyEnvError;
 
-/// Fixed 8-byte ASCII magic signature identifying an `envpack` container.
-pub const MAGIC: &[u8; 8] = b"ENVPACK\0";
+/// Fixed 8-byte ASCII magic signature identifying a `secure-my-env` container.
+pub const MAGIC: &[u8; 8] = b"SMYENV1\0";
 
 /// Binary envelope format version 1.
 pub const VERSION_V1: u8 = 0x01;
@@ -78,32 +78,32 @@ pub fn encode_envelope(
 /// Validates and borrows fields from a raw `.env.enc` byte buffer.
 ///
 /// # Errors
-/// - [`EnvPackError::TruncatedPayload`] if `bytes.len() < MIN_FILE_LEN`.
-/// - [`EnvPackError::InvalidHeader`] if the leading 8 bytes do not match [`MAGIC`].
-/// - [`EnvPackError::UnsupportedVersion`] if the version byte is not [`VERSION_V1`].
-pub fn decode_envelope(bytes: &[u8]) -> Result<DecodedEnvelope<'_>, EnvPackError> {
+/// - [`SecureMyEnvError::TruncatedPayload`] if `bytes.len() < MIN_FILE_LEN`.
+/// - [`SecureMyEnvError::InvalidHeader`] if the leading 8 bytes do not match [`MAGIC`].
+/// - [`SecureMyEnvError::UnsupportedVersion`] if the version byte is not [`VERSION_V1`].
+pub fn decode_envelope(bytes: &[u8]) -> Result<DecodedEnvelope<'_>, SecureMyEnvError> {
     if bytes.len() < MIN_FILE_LEN {
-        return Err(EnvPackError::TruncatedPayload);
+        return Err(SecureMyEnvError::TruncatedPayload);
     }
 
     if &bytes[..MAGIC.len()] != MAGIC {
-        return Err(EnvPackError::InvalidHeader);
+        return Err(SecureMyEnvError::InvalidHeader);
     }
 
     let version = bytes[VERSION_OFFSET];
     if version != VERSION_V1 {
-        return Err(EnvPackError::UnsupportedVersion(version));
+        return Err(SecureMyEnvError::UnsupportedVersion(version));
     }
 
     let header_aad: &[u8; HEADER_LEN] = bytes[..HEADER_LEN]
         .try_into()
-        .map_err(|_| EnvPackError::TruncatedPayload)?;
+        .map_err(|_| SecureMyEnvError::TruncatedPayload)?;
     let salt: &[u8; SALT_LEN] = bytes[SALT_OFFSET..NONCE_OFFSET]
         .try_into()
-        .map_err(|_| EnvPackError::TruncatedPayload)?;
+        .map_err(|_| SecureMyEnvError::TruncatedPayload)?;
     let nonce: &[u8; NONCE_LEN] = bytes[NONCE_OFFSET..PAYLOAD_OFFSET]
         .try_into()
-        .map_err(|_| EnvPackError::TruncatedPayload)?;
+        .map_err(|_| SecureMyEnvError::TruncatedPayload)?;
     let ciphertext_and_tag = &bytes[PAYLOAD_OFFSET..];
 
     Ok(DecodedEnvelope {
@@ -142,7 +142,7 @@ mod tests {
     fn rejects_bad_magic_bytes() {
         let mut bytes = encode_envelope(&[1u8; SALT_LEN], &[2u8; NONCE_LEN], &[3u8; TAG_LEN]);
         bytes[0] = b'X';
-        assert_eq!(decode_envelope(&bytes), Err(EnvPackError::InvalidHeader));
+        assert_eq!(decode_envelope(&bytes), Err(SecureMyEnvError::InvalidHeader));
     }
 
     #[test]
@@ -151,7 +151,7 @@ mod tests {
         bytes[8] = 0x02;
         assert_eq!(
             decode_envelope(&bytes),
-            Err(EnvPackError::UnsupportedVersion(2))
+            Err(SecureMyEnvError::UnsupportedVersion(2))
         );
     }
 
@@ -160,9 +160,9 @@ mod tests {
         let bytes = encode_envelope(&[1u8; SALT_LEN], &[2u8; NONCE_LEN], &[3u8; TAG_LEN]);
         assert_eq!(
             decode_envelope(&bytes[..MIN_FILE_LEN - 1]),
-            Err(EnvPackError::TruncatedPayload)
+            Err(SecureMyEnvError::TruncatedPayload)
         );
-        assert_eq!(decode_envelope(b"short"), Err(EnvPackError::TruncatedPayload));
-        assert_eq!(decode_envelope(&[]), Err(EnvPackError::TruncatedPayload));
+        assert_eq!(decode_envelope(b"short"), Err(SecureMyEnvError::TruncatedPayload));
+        assert_eq!(decode_envelope(&[]), Err(SecureMyEnvError::TruncatedPayload));
     }
 }

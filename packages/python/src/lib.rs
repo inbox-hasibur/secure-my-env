@@ -1,6 +1,6 @@
-//! PyO3 native extension module exposing `envpack-core` as `envpack._native`.
+//! PyO3 native extension module exposing `secure-my-env-core` as `secure_my_env._native`.
 
-use envpack_core::{
+use secure_my_env_core::{
     EnvDiff, MergeStrategy, PASSPHRASE_TIP, VERSION, diff_env as core_diff_env,
     ensure_gitignore_rules, merge_env as core_merge_env, normalize_pasted_env, pack, unpack,
 };

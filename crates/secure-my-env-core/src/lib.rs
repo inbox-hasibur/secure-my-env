@@ -1,4 +1,4 @@
-//! Core library for `envpack`: Argon2id + AES-256-GCM cryptography,
+//! Core library for `secure-my-env`: Argon2id + AES-256-GCM cryptography,
 //! `.env` parsing, diff/merge engine, and `.gitignore` safety guard.
 
 pub mod crypto;
@@ -9,24 +9,24 @@ pub mod merge;
 pub mod parser;
 
 pub use crypto::{decrypt, encrypt};
-pub use error::EnvPackError;
+pub use error::SecureMyEnvError;
 pub use gitignore::{GitignoreUpdate, REQUIRED_RULES, ensure_gitignore_rules};
 pub use merge::{EnvDiff, KeyConflict, MergeResult, MergeStrategy, diff_env, merge_env};
 pub use parser::{EnvDocument, EnvLine, normalize_pasted_env, parse_env};
 pub use zeroize::Zeroizing;
 
-/// Current crate version of `envpack-core`.
+/// Current crate version of `secure-my-env-core`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// User-facing reminder displayed prior to passphrase creation during `pack`.
-pub const PASSPHRASE_TIP: &str = "Tip: Use a strong passphrase you can reliably remember (or save it in a password manager). envpack encrypts 100% locally — lost passphrases cannot be recovered.";
+pub const PASSPHRASE_TIP: &str = "Tip: Use a strong passphrase you can reliably remember (or save it in a password manager). secure-my-env encrypts 100% locally — lost passphrases cannot be recovered.";
 
 /// High-level pack facade normalizing single-line pasted `.env` input (when no raw newlines exist)
 /// before encrypting into a `.env.enc` v1 byte buffer.
 ///
 /// # Errors
-/// Propagates [`EnvPackError`] from [`encrypt`].
-pub fn pack(raw_env: &str, passphrase: &str) -> Result<Vec<u8>, EnvPackError> {
+/// Propagates [`SecureMyEnvError`] from [`encrypt`].
+pub fn pack(raw_env: &str, passphrase: &str) -> Result<Vec<u8>, SecureMyEnvError> {
     if !raw_env.contains('\n') && !raw_env.contains('\r') && raw_env.contains("\\n") {
         let normalized = Zeroizing::new(normalize_pasted_env(raw_env));
         encrypt(&normalized, passphrase)
@@ -38,8 +38,8 @@ pub fn pack(raw_env: &str, passphrase: &str) -> Result<Vec<u8>, EnvPackError> {
 /// High-level unpack facade decrypting a `.env.enc` byte buffer into a zeroizing UTF-8 string.
 ///
 /// # Errors
-/// Propagates [`EnvPackError`] from [`decrypt`].
-pub fn unpack(encrypted: &[u8], passphrase: &str) -> Result<Zeroizing<String>, EnvPackError> {
+/// Propagates [`SecureMyEnvError`] from [`decrypt`].
+pub fn unpack(encrypted: &[u8], passphrase: &str) -> Result<Zeroizing<String>, SecureMyEnvError> {
     decrypt(encrypted, passphrase)
 }
 

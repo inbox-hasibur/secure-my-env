@@ -166,25 +166,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "envpack-core"
-version = "0.1.0"
-dependencies = [
- "aes-gcm",
- "argon2",
- "rand",
- "thiserror",
- "zeroize",
-]
-
-[[package]]
-name = "envpack_py"
-version = "0.1.0"
-dependencies = [
- "envpack-core",
- "pyo3",
-]
-
-[[package]]
 name = "getrandom"
 version = "0.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -378,6 +359,25 @@ name = "rand_core"
 version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
+
+[[package]]
+name = "secure-my-env-core"
+version = "0.1.0"
+dependencies = [
+ "aes-gcm",
+ "argon2",
+ "rand",
+ "thiserror",
+ "zeroize",
+]
+
+[[package]]
+name = "secure_my_env_py"
+version = "0.1.0"
+dependencies = [
+ "pyo3",
+ "secure-my-env-core",
+]
 
 [[package]]
 name = "syn"

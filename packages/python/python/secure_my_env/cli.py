@@ -1,4 +1,4 @@
-"""Zero-dependency Python CLI for envpack matching Rust and Node CLI parity."""
+"""Zero-dependency Python CLI for secure-my-env matching Rust and Node CLI parity."""
 
 from __future__ import annotations
 
@@ -150,7 +150,7 @@ def _run_unpack(args: argparse.Namespace) -> int:
     in_path = Path(args.input)
     if not in_path.exists():
         raise FileNotFoundError(
-            f"encrypted file '{args.input}' not found (run `envpack pack` first)"
+            f"encrypted file '{args.input}' not found (run `secure-my-env pack` first)"
         )
 
     encrypted = in_path.read_bytes()
@@ -194,10 +194,10 @@ def _run_unpack(args: argparse.Namespace) -> int:
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="envpack",
+        prog="secure-my-env",
         description="Zero-friction encrypted .env packer and smart merger",
     )
-    parser.add_argument("-V", "--version", action="version", version=f"envpack {VERSION}")
+    parser.add_argument("-V", "--version", action="version", version=f"secure-my-env {VERSION}")
 
     subparsers = parser.add_subparsers(dest="command", required=True)
 
@@ -256,7 +256,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Entry point for the `envpack` Python CLI."""
+    """Entry point for the `secure-my-env` Python CLI."""
     parser = _build_parser()
     args = parser.parse_args(list(argv) if argv is not None else None)
     try:

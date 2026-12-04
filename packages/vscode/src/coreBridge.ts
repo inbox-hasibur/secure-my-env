@@ -1,4 +1,4 @@
-/** Typed wrapper around `envpack-wasm` (`--target nodejs`). */
+/** Typed wrapper around `secure-my-env-wasm` (`--target nodejs`). */
 
 export type MergeStrategy = "merge" | "overwrite" | "skip";
 
@@ -39,16 +39,16 @@ interface RawWasmModule {
 
 function loadWasm(): RawWasmModule {
   try {
-    // Literal require path kept intact so esbuild preserves `--external:../pkg/envpack_wasm.js`.
+    // Literal require path kept intact so esbuild preserves `--external:../pkg/secure_my_env_wasm.js`.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    return require("../pkg/envpack_wasm.js") as RawWasmModule;
+    return require("../pkg/secure_my_env_wasm.js") as RawWasmModule;
   } catch (err: unknown) {
     const nodeErr = err as { code?: string; message?: string };
     if (
       nodeErr &&
       (nodeErr.code === "MODULE_NOT_FOUND" || /Cannot find module/i.test(String(nodeErr.message)))
     ) {
-      throw new Error("EnvPack WASM module not built. Run `npm run build:wasm` first.");
+      throw new Error("SecureMyEnv WASM module not built. Run `npm run build:wasm` first.");
     }
     throw err;
   }
@@ -59,7 +59,7 @@ const wasm = loadWasm();
 /** User-facing reminder displayed before setting a passphrase during `pack`. */
 export const PASSPHRASE_TIP: string = wasm.passphrase_tip();
 
-/** Returns the `envpack` core version string. */
+/** Returns the `secure-my-env` core version string. */
 export function version(): string {
   return wasm.version();
 }
