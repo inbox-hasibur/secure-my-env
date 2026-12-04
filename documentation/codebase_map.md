@@ -8,8 +8,14 @@ High-density architectural and file-level index of the `envpack` monorepo (exclu
 
 ```mermaid
 flowchart TD
-    subgraph WorkspaceCrates["Rust Workspace Crates"]
+    subgraph CoreModules["envpack-core Modules"]
         CORE["crates/envpack-core (lib)"]
+        C_ERR["error.rs (EnvPackError)"]
+        C_FMT["format.rs (.env.enc v1 codec)"]
+        C_CRY["crypto.rs (Argon2id + AES-256-GCM)"]
+    end
+
+    subgraph WorkspaceCrates["Downstream Workspace Crates"]
         CLI["crates/envpack-cli (bin: envpack)"]
         WASM["crates/envpack-wasm (cdylib + rlib)"]
     end
@@ -42,11 +48,18 @@ flowchart TD
         MAT["Maturin >= 1.7 + PyO3"]
     end
 
-    CORE --> AES
-    CORE --> ARGON
-    CORE --> RAND
-    CORE --> ZERO
-    CORE --> ERR
+    CORE --> C_ERR
+    CORE --> C_FMT
+    CORE --> C_CRY
+    C_FMT --> C_ERR
+    C_CRY --> C_ERR
+    C_CRY --> C_FMT
+
+    C_CRY --> AES
+    C_CRY --> ARGON
+    C_CRY --> RAND
+    C_CRY --> ZERO
+    C_ERR --> ERR
 
     CLI --> CORE
     CLI --> CLAP
@@ -73,7 +86,7 @@ flowchart TD
 
 | Member / Package | Kind | Entry / Manifest | Current State | Responsibility |
 | :--- | :--- | :--- | :--- | :--- |
-| `crates/envpack-core` | Rust library | `crates/envpack-core/src/lib.rs` | Scaffold (`VERSION` constant) | Argon2id + AES-256-GCM crypto, `.env` parser, diff/merge engine, `.gitignore` guard |
+| `crates/envpack-core` | Rust library | `crates/envpack-core/src/lib.rs` | Core `.env.enc` v1 codec & crypto implemented | Argon2id + AES-256-GCM crypto, `.env.enc` v1 container codec, `.env` parser, diff/merge engine, `.gitignore` guard |
 | `crates/envpack-cli` | Rust binary (`envpack`) | `crates/envpack-cli/src/main.rs` | Scaffold (`main()` stub) | Native CLI for `pack`, `pack "<pasted>"`, `unpack`, passphrase UX, and merge prompts |
 | `crates/envpack-wasm` | Rust WASM crate (`cdylib`, `rlib`) | `crates/envpack-wasm/src/lib.rs` | Scaffold (`version()` export) | `wasm-bindgen` bridge powering Node.js and VS Code targets |
 | `packages/node` | NPM package (`envpack`) | `packages/node/package.json` | Manifest skeleton | Node CLI (`./bin/envpack.js`) and JS wrapper over `envpack-wasm` (`nodejs` target) |
@@ -98,8 +111,11 @@ flowchart TD
 
 | File | Purpose | Exports / Signatures / Config | Internal & External Dependencies | Verification / Coverage |
 | :--- | :--- | :--- | :--- | :--- |
-| `crates/envpack-core/Cargo.toml` | Core library crate manifest | Package `envpack-core` (inherits workspace metadata) | `aes-gcm`, `argon2`, `rand`, `zeroize`, `thiserror` via workspace | `cargo check --workspace` |
-| `crates/envpack-core/src/lib.rs` | Core library root module | `pub const VERSION: &str` (`env!("CARGO_PKG_VERSION")`) | None used yet (placeholder; unit tests planned in Sprint 1) | `cargo check --workspace` |
+| `crates/envpack-core/Cargo.toml` | Core library crate manifest | Package `envpack-core` (inherits workspace metadata) | `aes-gcm`, `argon2`, `rand`, `zeroize`, `thiserror` via workspace | `cargo test -p envpack-core`; `cargo clippy --workspace --all-targets` |
+| `crates/envpack-core/src/lib.rs` | Core library root module & re-exports | `pub mod crypto`, `pub mod error`, `pub mod format`, `pub use crypto::{encrypt, decrypt}`, `pub use error::EnvPackError`, `pub use zeroize::Zeroizing`, `pub const VERSION: &str` | Internal: `crypto`, `error`, `format`; External: `zeroize::Zeroizing` | `cargo test -p envpack-core`; `cargo clippy --workspace --all-targets` |
+| `crates/envpack-core/src/error.rs` | Core library error taxonomy | `pub enum EnvPackError` (`EmptyPassphrase`, `InvalidHeader`, `UnsupportedVersion(u8)`, `TruncatedPayload`, `DecryptionFailed`, `InvalidUtf8`, `CryptoError(String)`, `ParseError(String)`) | External: `thiserror::Error` | Exercised by unit tests in `format.rs` and `crypto.rs` |
+| `crates/envpack-core/src/format.rs` | `.env.enc` v1 binary envelope codec (pure, no `std::fs`) | `MAGIC`, `VERSION_V1`, `SALT_LEN`, `NONCE_LEN`, `HEADER_LEN`, `TAG_LEN`, `MIN_FILE_LEN`, `pub struct DecodedEnvelope<'a>`, `pub fn build_header_aad`, `pub fn encode_envelope`, `pub fn decode_envelope` | Internal: `error::EnvPackError` | 4 unit tests (`encode_and_decode_round_trip`, `rejects_bad_magic_bytes`, `rejects_unsupported_version`, `rejects_truncated_payload`) |
+| `crates/envpack-core/src/crypto.rs` | Pure Argon2id + AES-256-GCM encrypt/decrypt engine | `pub fn encrypt(plaintext: &str, passphrase: &str) -> Result<Vec<u8>, EnvPackError>`, `pub fn decrypt(data: &[u8], passphrase: &str) -> Result<Zeroizing<String>, EnvPackError>` | Internal: `error`, `format`; External: `aes_gcm`, `argon2`, `rand::rngs::SysRng`, `zeroize::Zeroizing` | 7 unit tests (round-trip unicode & empty, distinct ciphertexts, wrong passphrase, tampered AAD/nonce/ciphertext, malformed envelopes, invalid UTF-8) |
 | `crates/envpack-cli/Cargo.toml` | CLI binary crate manifest | Package `envpack-cli`, `[[bin]] name = "envpack"` -> `src/main.rs` | Internal: `envpack-core`; External: `clap`, `dialoguer`, `rpassword` | `cargo check --workspace` |
 | `crates/envpack-cli/src/main.rs` | CLI executable entry point | `fn main()` (prints `envpack v{VERSION}`) | Internal: `envpack_core::VERSION` | `cargo check --workspace` (CLI tests planned in Sprint 2) |
 | `crates/envpack-wasm/Cargo.toml` | WASM bridge crate manifest | Package `envpack-wasm`, `[lib] crate-type = ["cdylib", "rlib"]` | Internal: `envpack-core`; External: `wasm-bindgen` | `cargo check --workspace` |

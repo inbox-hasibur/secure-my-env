@@ -64,7 +64,7 @@ Every packed `.env.enc` file uses a compact, deterministic, self-identifying bin
    - Variant: Argon2id (`v0x13`).
    - Input: User passphrase (UTF-8 bytes) + fresh 16-byte random Salt.
    - Output: 32-byte (256-bit) symmetric encryption key.
-   - Baseline parameters: Memory-hard configuration aligned with OWASP recommendations (e.g., 64 MiB memory, 3 iterations, 1–4 lanes depending on target constraints, fixed per version).
+   - Baseline parameters (v1): Memory-hard configuration aligned with OWASP recommendations (`m_cost = 65536` KiB / 64 MiB, `t_cost = 3` iterations, `p_cost = 1` lane for identical native and WASM execution).
 2. **Authenticated Encryption (`AES-256-GCM`):**
    - Key: 256-bit key derived from Argon2id.
    - Nonce: Fresh 12-byte random nonce per pack.
@@ -141,6 +141,9 @@ envpack/
 │   ├── envpack-core/
 │   │   ├── Cargo.toml
 │   │   └── src/
+│   │       ├── crypto.rs
+│   │       ├── error.rs
+│   │       ├── format.rs
 │   │       └── lib.rs
 │   └── envpack-wasm/
 │       ├── Cargo.toml

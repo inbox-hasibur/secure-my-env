@@ -6,7 +6,16 @@ All notable repository milestones, changes, fixes, and verification results are 
 
 ## 2026-12-04
 
-### Agent Governance, Changelog & Codebase Map
+### `.env.enc` v1 Binary Codec & Argon2id + AES-256-GCM Engine
+- Added `crates/envpack-core/src/error.rs` defining `EnvPackError` (`EmptyPassphrase`, `InvalidHeader`, `UnsupportedVersion(u8)`, `TruncatedPayload`, `DecryptionFailed`, `InvalidUtf8`, `CryptoError(String)`, `ParseError(String)`).
+- Added `crates/envpack-core/src/format.rs` implementing pure `.env.enc` v1 binary envelope encoding/decoding (`ENVPACK\0` magic, `0x01` version, 16-byte salt, 12-byte nonce, 37-byte header AAD, 53-byte minimum length) with 4 unit tests.
+- Added `crates/envpack-core/src/crypto.rs` implementing pure `encrypt` and `decrypt` using deterministic Argon2id (`v0x13`, `m_cost = 65536`, `t_cost = 3`, `p_cost = 1`, 32-byte key), OS CSPRNG salt/nonce via `rand::rngs::SysRng`, AES-256-GCM with 37-byte header AAD binding, and `zeroize::Zeroizing` RAM wiping with 7 unit tests.
+- Updated `crates/envpack-core/src/lib.rs` to export `crypto`, `error`, `format`, `encrypt`, `decrypt`, `EnvPackError`, and `Zeroizing`.
+- Installed and activated `stable-x86_64-pc-windows-msvc` (`rustc 1.100.1`) so Windows native linking works with Visual Studio 2022 MSVC and Windows SDK `10.0.26100.0` (the default `x86_64-pc-windows-gnu` lacked MinGW `as.exe` for `getrandom` `raw-dylib`).
+- Synced `documentation/backlog.md`, `documentation/about_project.md`, and `documentation/codebase_map.md`.
+- **Checks:** `cargo test -p envpack-core` (11 passed, 0 failed) and `cargo clippy --workspace --all-targets` (`exit 0`, zero warnings in `envpack-core` and `envpack-wasm`).
+
+### Agent Governance, Changelog & Codebase Map (`0e28ccb`)
 - Added [AGENTS.md](../AGENTS.md) defining strict natural 2–5 word commit rules, mandatory post-execution documentation sync, locked module regression prevention, and verification gates.
 - Created `documentation/changelog.md` to track chronological project updates and check results.
 - Created `documentation/codebase_map.md` with a Mermaid dependency graph, workspace crate/package role summary, and complete file-by-file module index.
