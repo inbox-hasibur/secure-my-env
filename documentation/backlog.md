@@ -66,8 +66,8 @@
 - [x] Implement **`[🔓 Unpack Env]`** (`envpack.unpack`) with conflict detection and QuickPick (**Overwrite**, **Merge (Add New Keys Only)**, **Skip**)
 - [x] Package extension (`.vsix`) and verify workflow inside VS Code Extension Development Host
 
-### Sprint 5 — Python Package (`PyO3` / `pip install envpack`) & Automated GitHub Actions Publishing
-- [ ] Create PyO3 bindings wrapping `envpack-core` and wire `packages/python/pyproject.toml` Maturin build + Python CLI entry point
+### Sprint 5 — Python Package (`PyO3` / `pip install envpack-cli`) & Automated GitHub Actions Publishing
+- [x] Create PyO3 bindings wrapping `envpack-core` and wire `packages/python/pyproject.toml` Maturin build + Python CLI entry point
 - [ ] Add GitHub Actions CI workflows for Rust, WASM, Node, Python wheels, and VS Code extension validation
 - [ ] Configure automated release publishing pipelines to crates.io, npm, PyPI, and VS Code Marketplace
 

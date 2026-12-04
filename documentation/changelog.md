@@ -6,7 +6,16 @@ All notable repository milestones, changes, fixes, and verification results are 
 
 ## 2026-12-04
 
-### VS Code Sidebar Webview, Tests & VSIX Packaging (Sprint 4 Complete)
+### Native Python Package & PyO3 Bindings (`packages/python`)
+- Excluded `packages/python` from root `Cargo.toml` (`exclude = ["packages/python"]`) so `cargo test --workspace` stays decoupled from Python linker targets.
+- Added `packages/python/Cargo.toml` (`envpack_py` -> `_native` `cdylib` with `pyo3 0.30.1` `extension-module` + `abi3-py39`), `packages/python/Cargo.lock`, and `packages/python/src/lib.rs` (`#[pymodule] _native` exposing `version`, `passphrase_tip`, `normalize_pasted`, `pack_env` via `PyBytes`, `unpack_env`, `diff_env`, `merge_env`, and `ensure_gitignore` via `PyDict`).
+- Updated `packages/python/pyproject.toml` (`name = "envpack-cli"`, `[project.scripts] envpack = "envpack.cli:main"`, `[tool.maturin]` settings) and `README.md` (`pip install envpack-cli`).
+- Added `packages/python/python/envpack/__init__.py`, `cli.py`, `__main__.py`, and `packages/python/tests/test_python.py` implementing Python API + zero-external-dep CLI parity (`pack`, `pack "<paste>"`, interactive paste, `getpass` + piped stdin fallback, `unpack` Merge/Overwrite/Skip, `.gitignore` guard) and bidirectional Rust CLI ↔ Python PyO3 parity tests.
+- Updated `.gitignore` to ignore `*.so`, `*.dylib`, `*.pdb`, and `*.whl` compiled Python extension artifacts.
+- Locked `packages/python/src/**` and `packages/python/python/**` in `AGENTS.md` and synced `documentation/backlog.md` (marked Sprint 5 item 1 `[x]`), `documentation/about_project.md`, and `documentation/codebase_map.md`.
+- **Checks:** `maturin develop` (`maturin 1.16.0`), `envpack.exe --version` (`envpack 0.1.0`), `python -m unittest discover -s tests -v` (`Ran 6 tests -> OK`), `cargo clippy --manifest-path packages/python/Cargo.toml --all-targets -- -D warnings` (`exit 0`), `cargo test --workspace` (`38 passed, 0 failed`), and `cargo clippy --workspace --all-targets -- -D warnings` (`exit 0`, zero warnings).
+
+### VS Code Sidebar Webview, Tests & VSIX Packaging (`3699535`)
 - Added `packages/vscode/src/sidebarProvider.ts` implementing theme-native `EnvPackSidebarProvider` (`envpack.panel`, `retainContextWhenHidden: false`, 16-byte nonce CSP, HTML escaping, 3-row status card, Pack/Unpack buttons, toggleable Paste Secrets drawer, and inline dismissible status banner) plus pure `renderSidebarHtml` helper.
 - Updated `packages/vscode/src/extension.ts` and `packages/vscode/src/commands.ts` to wire `EnvPackSidebarProvider`, refresh sidebar + Status Bar on file watcher and command events, support pre-filled sidebar paste payloads, and re-export helpers for testing.
 - Added Marketplace/Open VSX `packages/vscode/README.md` and `packages/vscode/tests/vscode.test.mjs` covering `workspaceService`, `coreBridge`, cross-compatibility with `packages/node`, `renderSidebarHtml` CSP/escaping, and `activate` registrations.

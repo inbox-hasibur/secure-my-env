@@ -37,6 +37,8 @@ After **EVERY** code change or task execution, the agent **MUST** always:
 - `packages/node/src/**` (Sprint 3 NPM programmatic API & TypeScript declarations over `envpack-wasm`)
 - `packages/node/bin/**` (Sprint 3 NPM CLI `envpack` with TTY masking, interactive paste/merge prompts, `.gitignore` guard)
 - `packages/vscode/src/**` (Sprint 4 VS Code Extension TypeScript bridge, pure workspace service, commands, Activity Bar sidebar webview, and Status Bar integration)
+- `packages/python/src/**` (Sprint 5 PyO3 `_native` Rust extension bindings wrapping `envpack-core`)
+- `packages/python/python/**` (Sprint 5 Python API `envpack` and zero-dependency `envpack` CLI)
 
 ---
 

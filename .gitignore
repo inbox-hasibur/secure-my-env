@@ -14,10 +14,14 @@ dist/
 out/
 *.vsix
 
-# Python virtual environments & bytecode
+# Python virtual environments, bytecode & compiled native extensions
 .venv/
 __pycache__/
 *.py[cod]
+*.so
+*.dylib
+*.pdb
+*.whl
 
 # OS junk files
 .DS_Store

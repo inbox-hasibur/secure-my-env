@@ -5,6 +5,7 @@ members = [
     "crates/envpack-cli",
     "crates/envpack-wasm",
 ]
+exclude = ["packages/python"]
 
 [workspace.package]
 version = "0.1.0"

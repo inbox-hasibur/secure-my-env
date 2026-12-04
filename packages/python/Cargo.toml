@@ -1,0 +1,15 @@
+[package]
+name = "envpack_py"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+description = "PyO3 native extension bindings for envpack-core"
+
+[lib]
+name = "_native"
+crate-type = ["cdylib"]
+
+[dependencies]
+envpack-core = { path = "../../crates/envpack-core" }
+pyo3 = { version = "0.30.1", features = ["extension-module", "abi3-py39"] }

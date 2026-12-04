@@ -171,7 +171,18 @@ envpack/
     │   └── tests/
     │       └── node.test.mjs
     ├── python/
-    │   └── pyproject.toml
+    │   ├── Cargo.lock
+    │   ├── Cargo.toml
+    │   ├── pyproject.toml
+    │   ├── python/
+    │   │   └── envpack/
+    │   │       ├── __init__.py
+    │   │       ├── __main__.py
+    │   │       └── cli.py
+    │   ├── src/
+    │   │   └── lib.rs
+    │   └── tests/
+    │       └── test_python.py
     └── vscode/
         ├── .vscodeignore
         ├── README.md

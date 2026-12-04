@@ -3,7 +3,7 @@ requires = ["maturin>=1.7,<2.0"]
 build-backend = "maturin"
 
 [project]
-name = "envpack"
+name = "envpack-cli"
 version = "0.1.0"
 description = "Encrypted .env sharing and smart diff/merge CLI powered by Rust"
 requires-python = ">=3.9"
@@ -19,6 +19,11 @@ classifiers = [
 [project.urls]
 Repository = "https://github.com/inbox-hasibur/envpack"
 
+[project.scripts]
+envpack = "envpack.cli:main"
+
 [tool.maturin]
 bindings = "pyo3"
-features = ["pyo3/extension-module"]
+python-source = "python"
+module-name = "envpack._native"
+manifest-path = "Cargo.toml"

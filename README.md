@@ -28,7 +28,7 @@ Cloning a repository from GitHub shouldn't mean getting blocked by missing `.env
 | :--- | :--- | :--- | :--- |
 | **VS Code Extension** | Install **EnvPack** from Marketplace | Click **`[🔒 Pack Env]`** (or paste secrets in prompt) | Click **`[🔓 Unpack Env]`** & pick Overwrite / Merge / Skip |
 | **NPM (Node.js)** | `npm i -g envpack` or `npx envpack` | `npx envpack pack` | `npx envpack unpack` |
-| **Python (PyPI)** | `pip install envpack` | `envpack pack` | `envpack unpack` |
+| **Python (PyPI)** | `pip install envpack-cli` | `envpack pack` | `envpack unpack` |
 | **Rust CLI** | `cargo install envpack-cli` | `envpack pack` or `envpack pack "KEY=VAL"` | `envpack unpack` |
 
 ---
