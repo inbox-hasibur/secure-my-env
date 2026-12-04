@@ -6,7 +6,15 @@ All notable repository milestones, changes, fixes, and verification results are 
 
 ## 2026-12-04
 
-### `.env.enc` v1 Binary Codec & Argon2id + AES-256-GCM Engine
+### Lossless `.env` Parser, Diff/Merge Engine & `.gitignore` Auto-Guard (Sprint 1 Complete)
+- Added `crates/envpack-core/src/parser.rs` implementing lossless `EnvLine` / `EnvDocument` parsing (comments, blank lines, `export ` prefix, unquoted inline `#` stripping, single/double quotes, escapes, multi-line values) and `normalize_pasted_env` with 4 unit tests.
+- Added `crates/envpack-core/src/merge.rs` implementing `diff_env`, `merge_env`, `MergeStrategy` (`Overwrite`, `MergeAddNewOnly`, `Skip`), `KeyConflict`, `EnvDiff`, and `MergeResult` with 3 unit tests.
+- Added `crates/envpack-core/src/gitignore.rs` implementing pure `ensure_gitignore_rules` (`REQUIRED_RULES`: `.env`, `.env.*`, `!.env.enc`, `!.env.example`) with 3 unit tests.
+- Updated `crates/envpack-core/src/lib.rs` with full public re-exports, `PASSPHRASE_TIP`, `pack`/`unpack` facade functions, and 2 end-to-end integration tests.
+- Synced `documentation/backlog.md` (marked all Sprint 1 tasks `[x]`), `documentation/about_project.md`, and `documentation/codebase_map.md`.
+- **Checks:** `cargo test --workspace` (23 passed, 0 failed in `envpack-core`) and `cargo clippy --workspace --all-targets` (`exit 0`, zero warnings in `envpack-core` and `envpack-wasm`).
+
+### `.env.enc` v1 Binary Codec & Argon2id + AES-256-GCM Engine (`0394954`)
 - Added `crates/envpack-core/src/error.rs` defining `EnvPackError` (`EmptyPassphrase`, `InvalidHeader`, `UnsupportedVersion(u8)`, `TruncatedPayload`, `DecryptionFailed`, `InvalidUtf8`, `CryptoError(String)`, `ParseError(String)`).
 - Added `crates/envpack-core/src/format.rs` implementing pure `.env.enc` v1 binary envelope encoding/decoding (`ENVPACK\0` magic, `0x01` version, 16-byte salt, 12-byte nonce, 37-byte header AAD, 53-byte minimum length) with 4 unit tests.
 - Added `crates/envpack-core/src/crypto.rs` implementing pure `encrypt` and `decrypt` using deterministic Argon2id (`v0x13`, `m_cost = 65536`, `t_cost = 3`, `p_cost = 1`, 32-byte key), OS CSPRNG salt/nonce via `rand::rngs::SysRng`, AES-256-GCM with 37-byte header AAD binding, and `zeroize::Zeroizing` RAM wiping with 7 unit tests.

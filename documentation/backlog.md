@@ -47,8 +47,8 @@
 ### Sprint 1 — Monorepo Initialization & Core Rust Crypto/Merge Engine (`envpack-core`)
 - [x] Initialize Cargo workspace (`resolver = "2"`), `.gitignore` safety rules, crate skeletons, platform manifests (`node`, `python`, `vscode`), and project documentation
 - [x] Implement `.env.enc` v1 binary header codec (`ENVPACK\0`, version, 16-byte salt, 12-byte nonce, AAD) and `Argon2id` + `AES-256-GCM` encrypt/decrypt with `zeroize`
-- [ ] Build `.env` parser, serializer, key-level diff engine, and merge modes (`Overwrite`, `MergeAddNewOnly`, `Skip`)
-- [ ] Implement `.gitignore` auto-guard helper and comprehensive unit/round-trip test suite in `envpack-core`
+- [x] Build `.env` parser, serializer, key-level diff engine, and merge modes (`Overwrite`, `MergeAddNewOnly`, `Skip`)
+- [x] Implement `.gitignore` auto-guard helper and comprehensive unit/round-trip test suite in `envpack-core`
 
 ### Sprint 2 — Interactive Rust CLI (`envpack-cli`)
 - [ ] Implement `clap` command routing for `envpack pack`, `envpack pack "<pasted>"`, and `envpack unpack`

@@ -144,7 +144,10 @@ envpack/
 │   │       ├── crypto.rs
 │   │       ├── error.rs
 │   │       ├── format.rs
-│   │       └── lib.rs
+│   │       ├── gitignore.rs
+│   │       ├── lib.rs
+│   │       ├── merge.rs
+│   │       └── parser.rs
 │   └── envpack-wasm/
 │       ├── Cargo.toml
 │       └── src/
