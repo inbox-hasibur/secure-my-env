@@ -173,5 +173,16 @@ envpack/
     ├── python/
     │   └── pyproject.toml
     └── vscode/
-        └── package.json
+        ├── .vscodeignore
+        ├── media/
+        │   ├── envpack-icon.svg
+        │   └── icon.png
+        ├── package-lock.json
+        ├── package.json
+        ├── src/
+        │   ├── commands.ts
+        │   ├── coreBridge.ts
+        │   ├── extension.ts
+        │   └── workspaceService.ts
+        └── tsconfig.json
 ```

@@ -6,7 +6,14 @@ All notable repository milestones, changes, fixes, and verification results are 
 
 ## 2026-12-04
 
-### NPM Package & Node.js CLI (`packages/node`, Sprint 3 Complete)
+### VS Code Extension Core Foundation (`packages/vscode`)
+- Configured `packages/vscode/package.json` (Activity Bar container, `envpack.panel` webview view, `envpack.pack` / `envpack.packPaste` / `envpack.unpack` / `envpack.quickMenu` commands, Explorer context menus for `.env` and `.env.enc`, `wasm-pack --target nodejs`, `esbuild`, `tsc`, `vsce` scripts, and minimal devDependencies only).
+- Added `packages/vscode/tsconfig.json`, `packages/vscode/.vscodeignore`, monochrome `packages/vscode/media/envpack-icon.svg`, and 128x128 RGBA `packages/vscode/media/icon.png` (generated cleanly via Node `zlib`).
+- Implemented modular TypeScript architecture: `src/coreBridge.ts` (typed wrapper over `envpack-wasm`), `src/workspaceService.ts` (pure VS-Code-independent filesystem & diff/merge service), `src/commands.ts` (passphrase reminder + masked confirmation InputBoxes, paste prompt fallback, diff-badged Merge/Overwrite/Skip QuickPick, Quick Actions menu), and `src/extension.ts` (Status Bar pill + `FileSystemWatcher`).
+- Synced `documentation/backlog.md` (marked Sprint 4 item 1 `[x]`), `documentation/about_project.md`, and `documentation/codebase_map.md`.
+- **Checks:** `npm install` (`292` dev packages), `npm run build:wasm` (`wasm-pack 0.15.1`, `--target nodejs`), `npm run typecheck` (`tsc --noEmit`, `exit 0`), `npm run build` (`esbuild` -> `dist/extension.js` `17.5kb`), and Node activation smoke test (`VSCODE_BUNDLE_SMOKE_OK`).
+
+### NPM Package & Node.js CLI (`aed6cd6`)
 - Updated `packages/node/package.json` (`main: ./src/index.js`, `types: ./src/index.d.ts`, `bin: { envpack: ./bin/envpack.js }`, `files`, `prepublishOnly`, `test`) with zero external npm runtime dependencies.
 - Added `packages/node/src/index.js` and `packages/node/src/index.d.ts` exporting `version`, `PASSPHRASE_TIP`, `normalizePasted`, `pack`, `unpack`, `diffEnv`, `mergeEnv`, `ensureGitignore`, `countKeys`, `applyGitignoreGuard`, `packFile`, and `unpackFile` over `packages/node/pkg/envpack_wasm.js`.
 - Added `packages/node/bin/envpack.js` providing full CLI parity with `envpack-cli` (`pack [PASTE]`, interactive paste fallback, TTY raw-mode `*` masked passphrase prompt with confirmation, piped stdin fallback, `unpack` with Merge/Overwrite/Skip conflict prompt, `--password`, `--password-env`, `--no-gitignore`, `--version`, `--help`).

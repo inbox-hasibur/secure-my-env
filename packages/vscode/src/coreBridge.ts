@@ -1,0 +1,100 @@
+/** Typed wrapper around `envpack-wasm` (`--target nodejs`). */
+
+export type MergeStrategy = "merge" | "overwrite" | "skip";
+
+export interface KeyConflict {
+  key: string;
+  local_value: string;
+  incoming_value: string;
+}
+
+export interface EnvDiff {
+  added: string[];
+  unchanged: string[];
+  conflicting: KeyConflict[];
+}
+
+export interface MergeResult {
+  content: string;
+  applied: boolean;
+  diff: EnvDiff;
+}
+
+export interface GitignoreUpdate {
+  content: string;
+  changed: boolean;
+  added_rules: string[];
+}
+
+interface RawWasmModule {
+  version(): string;
+  passphrase_tip(): string;
+  normalize_pasted(input: string): string;
+  pack_env(plaintext: string, passphrase: string): Uint8Array;
+  unpack_env(data: Uint8Array, passphrase: string): string;
+  diff_env_json(local: string, incoming: string): string;
+  merge_env_json(local: string, incoming: string, strategy: string): string;
+  ensure_gitignore_json(existing?: string | null): string;
+}
+
+function loadWasm(): RawWasmModule {
+  try {
+    // Literal require path kept intact so esbuild preserves `--external:../pkg/envpack_wasm.js`.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    return require("../pkg/envpack_wasm.js") as RawWasmModule;
+  } catch (err: unknown) {
+    const nodeErr = err as { code?: string; message?: string };
+    if (
+      nodeErr &&
+      (nodeErr.code === "MODULE_NOT_FOUND" || /Cannot find module/i.test(String(nodeErr.message)))
+    ) {
+      throw new Error("EnvPack WASM module not built. Run `npm run build:wasm` first.");
+    }
+    throw err;
+  }
+}
+
+const wasm = loadWasm();
+
+/** User-facing reminder displayed before setting a passphrase during `pack`. */
+export const PASSPHRASE_TIP: string = wasm.passphrase_tip();
+
+/** Returns the `envpack` core version string. */
+export function version(): string {
+  return wasm.version();
+}
+
+/** Normalizes pasted `.env` content (CRLF and single-line escaped `\n` sequences). */
+export function normalizePasted(input: string): string {
+  return wasm.normalize_pasted(input);
+}
+
+/** Encrypts plaintext `.env` content into a `.env.enc` v1 byte buffer. */
+export function pack(plaintext: string, passphrase: string): Uint8Array {
+  return wasm.pack_env(plaintext, passphrase);
+}
+
+/** Decrypts `.env.enc` bytes back into UTF-8 `.env` text. */
+export function unpack(bytes: Uint8Array, passphrase: string): string {
+  return wasm.unpack_env(bytes, passphrase);
+}
+
+/** Computes key-level differences between `local` and `incoming` `.env` strings. */
+export function diffEnv(local: string, incoming: string): EnvDiff {
+  return JSON.parse(wasm.diff_env_json(local, incoming)) as EnvDiff;
+}
+
+/** Applies `strategy` (`"merge"`, `"overwrite"`, or `"skip"`) to local and incoming `.env` text. */
+export function mergeEnv(local: string, incoming: string, strategy: MergeStrategy): MergeResult {
+  return JSON.parse(wasm.merge_env_json(local, incoming, strategy)) as MergeResult;
+}
+
+/** Ensures `.gitignore` content includes `.env`, `.env.*`, `!.env.enc`, and `!.env.example`. */
+export function ensureGitignore(existing: string | null = null): GitignoreUpdate {
+  return JSON.parse(wasm.ensure_gitignore_json(existing)) as GitignoreUpdate;
+}
+
+/** Counts unique parsed variable keys in a `.env` document via the core WASM parser. */
+export function countKeys(envContent: string): number {
+  return diffEnv("", envContent).added.length;
+}

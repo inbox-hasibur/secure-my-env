@@ -1,10 +1,11 @@
 {
   "name": "envpack",
   "displayName": "EnvPack",
-  "description": "Encrypt, share, and smart-merge .env secrets directly inside VS Code",
+  "description": "Encrypt .env files into GitHub-safe .env.enc with smart interactive merge",
   "version": "0.1.0",
-  "publisher": "inbox-hasibur",
+  "publisher": "envpack",
   "license": "MIT",
+  "icon": "media/icon.png",
   "repository": {
     "type": "git",
     "url": "https://github.com/inbox-hasibur/envpack.git",
@@ -14,23 +15,78 @@
     "vscode": "^1.85.0"
   },
   "categories": [
-    "Other"
+    "Other",
+    "SCM Providers"
   ],
   "activationEvents": [],
   "main": "./dist/extension.js",
   "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "envpack",
+          "title": "EnvPack",
+          "icon": "media/envpack-icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "envpack": [
+        {
+          "type": "webview",
+          "id": "envpack.panel",
+          "name": "EnvPack"
+        }
+      ]
+    },
     "commands": [
       {
         "command": "envpack.pack",
-        "title": "EnvPack: Pack (.env -> .env.enc)"
+        "title": "EnvPack: Pack .env",
+        "icon": "$(lock)"
+      },
+      {
+        "command": "envpack.packPaste",
+        "title": "EnvPack: Paste & Pack .env",
+        "icon": "$(clippy)"
       },
       {
         "command": "envpack.unpack",
-        "title": "EnvPack: Unpack (.env.enc -> .env)"
+        "title": "EnvPack: Unpack .env.enc",
+        "icon": "$(unlock)"
+      },
+      {
+        "command": "envpack.quickMenu",
+        "title": "EnvPack: Quick Actions"
       }
-    ]
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "envpack.pack",
+          "when": "resourceFilename == .env",
+          "group": "envpack@1"
+        },
+        {
+          "command": "envpack.unpack",
+          "when": "resourceFilename == .env.enc",
+          "group": "envpack@2"
+        }
+      ]
+    }
   },
   "scripts": {
-    "build:wasm": "wasm-pack build ../../crates/envpack-wasm --target bundler --out-dir ../../packages/vscode/pkg"
+    "build:wasm": "wasm-pack build ../../crates/envpack-wasm --target nodejs --out-dir ../../packages/vscode/pkg",
+    "build": "esbuild src/extension.ts --bundle --platform=node --format=cjs --external:vscode --external:../pkg/envpack_wasm.js --outfile=dist/extension.js",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/vscode.test.mjs",
+    "package": "npm run build:wasm && npm run build && vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^3.2.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.7.0"
   }
 }

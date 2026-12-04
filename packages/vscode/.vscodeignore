@@ -1,0 +1,16 @@
+.vscode/**
+.vscode-test/**
+src/**
+tests/**
+node_modules/**
+tsconfig.json
+**/*.ts
+**/*.map
+pkg/.gitignore
+pkg/package.json
+pkg/*.d.ts
+!dist/**
+!pkg/envpack_wasm.js
+!pkg/envpack_wasm_bg.wasm
+!media/**
+!README.md

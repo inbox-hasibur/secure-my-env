@@ -61,7 +61,7 @@
 - [x] Validate `npx envpack pack` and `npx envpack unpack` parity with native Rust CLI across OS platforms
 
 ### Sprint 4 — Visual One-Click VS Code Extension (`packages/vscode`)
-- [ ] Integrate `envpack-wasm` (`bundler` target) into `packages/vscode` extension host
+- [x] Integrate `envpack-wasm` (`nodejs` target) into `packages/vscode` extension host with TypeScript bridge, Status Bar pill, Explorer context menus, and interactive commands
 - [ ] Implement **`[🔒 Pack Env]`** (`envpack.pack`) with auto-read `.env`, visual copy-paste fallback box, passphrase reminder, and `.gitignore` guard
 - [ ] Implement **`[🔓 Unpack Env]`** (`envpack.unpack`) with conflict detection and QuickPick (**Overwrite**, **Merge (Add New Keys Only)**, **Skip**)
 - [ ] Package extension (`.vsix`) and verify workflow inside VS Code Extension Development Host
