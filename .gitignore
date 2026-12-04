@@ -1,0 +1,25 @@
+# Environment files (keep encrypted bundles and example templates tracked)
+.env
+.env.*
+!.env.enc
+!.env.example
+
+# Rust build artifacts
+target/
+
+# Node / WebAssembly / VS Code build artifacts
+node_modules/
+pkg/
+dist/
+out/
+*.vsix
+
+# Python virtual environments & bytecode
+.venv/
+__pycache__/
+*.py[cod]
+
+# OS junk files
+.DS_Store
+Thumbs.db
+Desktop.ini

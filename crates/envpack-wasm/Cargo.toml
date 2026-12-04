@@ -1,0 +1,15 @@
+[package]
+name = "envpack-wasm"
+description = "WebAssembly bridge for envpack powering Node/NPM and the VS Code extension"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+envpack-core = { path = "../envpack-core" }
+wasm-bindgen.workspace = true

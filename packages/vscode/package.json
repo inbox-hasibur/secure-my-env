@@ -1,0 +1,36 @@
+{
+  "name": "envpack",
+  "displayName": "EnvPack",
+  "description": "Encrypt, share, and smart-merge .env secrets directly inside VS Code",
+  "version": "0.1.0",
+  "publisher": "inbox-hasibur",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/inbox-hasibur/envpack.git",
+    "directory": "packages/vscode"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "envpack.pack",
+        "title": "EnvPack: Pack (.env -> .env.enc)"
+      },
+      {
+        "command": "envpack.unpack",
+        "title": "EnvPack: Unpack (.env.enc -> .env)"
+      }
+    ]
+  },
+  "scripts": {
+    "build:wasm": "wasm-pack build ../../crates/envpack-wasm --target bundler --out-dir ../../packages/vscode/pkg"
+  }
+}

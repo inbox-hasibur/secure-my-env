@@ -1,0 +1,18 @@
+[package]
+name = "envpack-cli"
+description = "Standalone CLI binary for packing, unpacking, and merging encrypted .env bundles"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "envpack"
+path = "src/main.rs"
+
+[dependencies]
+envpack-core = { path = "../envpack-core" }
+clap.workspace = true
+dialoguer.workspace = true
+rpassword.workspace = true

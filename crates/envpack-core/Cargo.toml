@@ -1,0 +1,15 @@
+[package]
+name = "envpack-core"
+description = "Core encryption, .env parser, diff/merge engine, and .gitignore safety guard for envpack"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+aes-gcm.workspace = true
+argon2.workspace = true
+rand.workspace = true
+zeroize.workspace = true
+thiserror.workspace = true
