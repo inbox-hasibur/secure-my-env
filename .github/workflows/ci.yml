@@ -92,6 +92,8 @@ jobs:
       - name: Install Maturin, build extension, and run unittest
         working-directory: packages/python
         run: |
+          python -m venv .venv
+          source .venv/bin/activate
           python -m pip install --upgrade pip maturin
           maturin develop
           python -m unittest discover -s tests -v

@@ -1,8 +1,8 @@
 # secure-my-env
 
-**Zero-friction encrypted `.env` packer and smart merger powered by Rust & WebAssembly.**
+**Zero-friction encrypted `.env` push/pull CLI and smart merger powered by Rust & WebAssembly.**
 
-Encrypt local `.env` files into GitHub-safe `.env.enc` bundles with `Argon2id` + `AES-256-GCM`, and unpack anywhere with interactive **Merge (Add New Keys Only)**, **Overwrite**, or **Skip** conflict resolution.
+Encrypt local `.env` files into GitHub-safe `.env.enc` bundles with `Argon2id` + `AES-256-GCM`, and pull anywhere with interactive **Merge (Add New Keys Only)**, **Overwrite**, or **Skip** conflict resolution.
 
 ## Quick Start
 

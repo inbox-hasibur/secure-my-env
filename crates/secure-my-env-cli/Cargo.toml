@@ -1,6 +1,6 @@
 [package]
 name = "secure-my-env-cli"
-description = "Standalone CLI binary for packing, unpacking, and merging encrypted .env bundles"
+description = "Standalone CLI binary for pushing, pulling, and merging encrypted .env bundles"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

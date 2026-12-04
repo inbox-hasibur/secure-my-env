@@ -30,6 +30,6 @@ Stop getting stuck after cloning a GitHub repository without `.env` secrets—or
 
 ## Security
 
-- **Key Derivation:** Argon2id (`v0x13`, 64 MiB, 3 iterations, 1 lane) with a fresh 16-byte random salt per pack.
+- **Key Derivation:** Argon2id (`v0x13`, 64 MiB, 3 iterations, 1 lane) with a fresh 16-byte random salt per encryption.
 - **Encryption:** AES-256-GCM with a fresh 12-byte random nonce and 37-byte authenticated header prefix (AAD).
 - **Passphrase Reminder:** Choose a strong passphrase you reliably remember—lost passphrases cannot be recovered.

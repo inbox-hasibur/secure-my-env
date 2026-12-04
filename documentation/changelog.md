@@ -6,7 +6,12 @@ All notable repository milestones, changes, fixes, and verification results are 
 
 ## 2026-12-04
 
-### Clean Logo, Fixed Badges, Showcase SVG & `push` / `pull` UX Upgrade
+### Python CI Virtualenv Fix, Copy Alignment & `v0.1.0` Release Tag
+- Fixed [.github/workflows/ci.yml](.github/workflows/ci.yml) `Python PyO3 & Maturin` job to create and activate `.venv` (`python -m venv .venv && source .venv/bin/activate`) before running `maturin develop`, resolving the Ubuntu runner virtualenv failure.
+- Aligned remaining `push`/`pull` copy in [crates/secure-my-env-cli/Cargo.toml](crates/secure-my-env-cli/Cargo.toml), [packages/node/README.md](packages/node/README.md), and [packages/vscode/README.md](packages/vscode/README.md); synced [documentation/codebase_map.md](documentation/codebase_map.md) and prepared `v0.1.0` GitHub release tag.
+- **Checks:** `cargo test --workspace` (`38 passed, 0 failed`), `cargo clippy --workspace --all-targets -- -D warnings` (`0 warnings`), `cargo clippy --manifest-path packages/python/Cargo.toml --all-targets -- -D warnings` (`0 warnings`), `packages/node` `npm run build:wasm` + `npm test` (`8 passed, 0 failed`), `packages/vscode` `npm ci` + `build:wasm` + `typecheck` + `build` + `npm test` (`7 passed, 0 failed`) + `vsce package` (`secure-my-env-0.1.0.vsix`: 9 files, `72.9 KB`), `npx js-yaml` on both workflows (`YAML_OK`), and `packages/python` `.venv` + `maturin develop` + `unittest` (`Ran 6 tests -> OK`).
+
+### Clean Logo, Fixed Badges, Showcase SVG & `push` / `pull` UX Upgrade (`56a908d`)
 - Designed clean transparent vector logo [assets/logo.svg](assets/logo.svg) and regenerated matching supersampled `128x128` transparent [packages/vscode/media/icon.png](packages/vscode/media/icon.png) (`8.96 KB`).
 - Replaced cached `assets/preview.svg` with cache-busted [assets/showcase.svg](assets/showcase.svg) showing `SecureMyEnv` and `secure-my-env push` / `secure-my-env pull` workflows side-by-side.
 - Fixed [README.md](README.md) Shields.io badges (`style=flat-square`, verified working `rust`, `webassembly`, `nodedotjs`, `python`, and `vscodium` icon slugs — replacing broken `visualstudiocode` and pipe characters).
