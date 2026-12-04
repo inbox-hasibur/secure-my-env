@@ -174,6 +174,7 @@ envpack/
     │   └── pyproject.toml
     └── vscode/
         ├── .vscodeignore
+        ├── README.md
         ├── media/
         │   ├── envpack-icon.svg
         │   └── icon.png
@@ -183,6 +184,9 @@ envpack/
         │   ├── commands.ts
         │   ├── coreBridge.ts
         │   ├── extension.ts
+        │   ├── sidebarProvider.ts
         │   └── workspaceService.ts
+        ├── tests/
+        │   └── vscode.test.mjs
         └── tsconfig.json
 ```

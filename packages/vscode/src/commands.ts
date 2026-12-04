@@ -10,6 +10,11 @@ import {
   previewUnpack,
 } from "./workspaceService";
 
+export interface CommandOutcome {
+  kind: "success" | "error";
+  message: string;
+}
+
 function formatError(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
@@ -81,23 +86,27 @@ async function promptExistingPassphrase(): Promise<string | undefined> {
   });
 }
 
-function showPackNotification(result: PackResult): void {
+function formatPackSummary(result: PackResult): string {
   const giSuffix = result.gitignoreChanged
     ? ` and updated .gitignore (${result.addedGitignoreRules.join(", ")})`
     : "";
-  void vscode.window.showInformationMessage(
-    `EnvPack: Packed ${result.keyCount} key(s) into .env.enc (${result.bytesWritten} bytes)${giSuffix}.`
-  );
+  return `Packed ${result.keyCount} key(s) into .env.enc (${result.bytesWritten} bytes)${giSuffix}.`;
+}
+
+function showPackNotification(result: PackResult): CommandOutcome {
+  const summary = formatPackSummary(result);
+  void vscode.window.showInformationMessage(`EnvPack: ${summary}`);
+  return { kind: "success", message: summary };
 }
 
 /** Handles `envpack.pack`: auto-reads `.env` or falls back to copy-paste flow. */
 export async function packCommand(
   resourceUri?: vscode.Uri,
   onStatusChanged?: () => void
-): Promise<void> {
+): Promise<CommandOutcome | undefined> {
   const workspaceDir = await resolveWorkspaceDir(resourceUri);
   if (!workspaceDir) {
-    return;
+    return undefined;
   }
 
   const status = getWorkspaceStatus(workspaceDir);
@@ -108,61 +117,74 @@ export async function packCommand(
       "Open EnvPack Sidebar"
     );
     if (choice === "Paste Secrets") {
-      await packPasteCommand(resourceUri, onStatusChanged);
-    } else if (choice === "Open EnvPack Sidebar") {
+      return packPasteCommand(resourceUri, onStatusChanged);
+    }
+    if (choice === "Open EnvPack Sidebar") {
       await vscode.commands.executeCommand("envpack.panel.focus");
     }
-    return;
+    return undefined;
   }
 
   const passphrase = await promptNewPassphrase();
   if (!passphrase) {
-    return;
+    return undefined;
   }
 
   try {
     const result = packFromFile(workspaceDir, passphrase);
     onStatusChanged?.();
-    showPackNotification(result);
+    return showPackNotification(result);
   } catch (err: unknown) {
-    void vscode.window.showErrorMessage(`EnvPack Pack failed: ${formatError(err)}`);
+    const message = formatError(err);
+    void vscode.window.showErrorMessage(`EnvPack Pack failed: ${message}`);
+    return { kind: "error", message };
   }
 }
 
-/** Handles `envpack.packPaste`: prompts for pasted `.env` content and encrypts to `.env.enc`. */
+/** Handles `envpack.packPaste`: prompts for pasted `.env` content (if not prefilled) and encrypts. */
 export async function packPasteCommand(
   resourceUri?: vscode.Uri,
-  onStatusChanged?: () => void
-): Promise<void> {
+  onStatusChanged?: () => void,
+  preFilledPaste?: string
+): Promise<CommandOutcome | undefined> {
   const workspaceDir = await resolveWorkspaceDir(resourceUri);
   if (!workspaceDir) {
-    return;
+    return undefined;
   }
 
-  const rawPaste = await vscode.window.showInputBox({
-    title: "EnvPack: Paste & Pack .env",
-    prompt:
-      "Paste .env variables (supports KEY=VALUE\\nKEY2=VALUE2; or use the EnvPack Sidebar for a multi-line box).",
-    placeHolder: "PORT=3000\\nAPI_KEY=secret",
-    ignoreFocusOut: true,
-    validateInput: (val) =>
-      normalizePasted(val).length === 0 ? "Paste at least one variable" : undefined,
-  });
+  let rawPaste = preFilledPaste;
   if (rawPaste === undefined) {
-    return;
+    rawPaste = await vscode.window.showInputBox({
+      title: "EnvPack: Paste & Pack .env",
+      prompt:
+        "Paste .env variables (supports KEY=VALUE\\nKEY2=VALUE2; or use the EnvPack Sidebar for a multi-line box).",
+      placeHolder: "PORT=3000\\nAPI_KEY=secret",
+      ignoreFocusOut: true,
+      validateInput: (val) =>
+        normalizePasted(val).length === 0 ? "Paste at least one variable" : undefined,
+    });
+    if (rawPaste === undefined) {
+      return undefined;
+    }
+  } else if (normalizePasted(rawPaste).length === 0) {
+    const message = "Pasted .env content is empty.";
+    void vscode.window.showErrorMessage(`EnvPack Paste & Pack failed: ${message}`);
+    return { kind: "error", message };
   }
 
   const passphrase = await promptNewPassphrase();
   if (!passphrase) {
-    return;
+    return undefined;
   }
 
   try {
     const result = packFromPaste(workspaceDir, rawPaste, passphrase);
     onStatusChanged?.();
-    showPackNotification(result);
+    return showPackNotification(result);
   } catch (err: unknown) {
-    void vscode.window.showErrorMessage(`EnvPack Paste & Pack failed: ${formatError(err)}`);
+    const message = formatError(err);
+    void vscode.window.showErrorMessage(`EnvPack Paste & Pack failed: ${message}`);
+    return { kind: "error", message };
   }
 }
 
@@ -174,31 +196,31 @@ interface StrategyQuickPickItem extends vscode.QuickPickItem {
 export async function unpackCommand(
   resourceUri?: vscode.Uri,
   onStatusChanged?: () => void
-): Promise<void> {
+): Promise<CommandOutcome | undefined> {
   const workspaceDir = await resolveWorkspaceDir(resourceUri);
   if (!workspaceDir) {
-    return;
+    return undefined;
   }
 
   const status = getWorkspaceStatus(workspaceDir);
   if (!status.hasEnvEnc) {
-    void vscode.window.showWarningMessage(
-      "EnvPack: No .env.enc file found in this workspace. Run Pack first."
-    );
-    return;
+    const message = "No .env.enc file found in this workspace. Run Pack first.";
+    void vscode.window.showWarningMessage(`EnvPack: ${message}`);
+    return { kind: "error", message };
   }
 
   const passphrase = await promptExistingPassphrase();
   if (!passphrase) {
-    return;
+    return undefined;
   }
 
   let preview;
   try {
     preview = previewUnpack(workspaceDir, passphrase);
   } catch (err: unknown) {
-    void vscode.window.showErrorMessage(`EnvPack Unpack failed: ${formatError(err)}`);
-    return;
+    const message = formatError(err);
+    void vscode.window.showErrorMessage(`EnvPack Unpack failed: ${message}`);
+    return { kind: "error", message };
   }
 
   let strategy: MergeStrategy = "overwrite";
@@ -228,7 +250,7 @@ export async function unpackCommand(
       ignoreFocusOut: true,
     });
     if (!picked) {
-      return;
+      return undefined;
     }
     strategy = picked.strategy;
   }
@@ -241,24 +263,24 @@ export async function unpackCommand(
       ? ` (.gitignore updated: ${applied.addedGitignoreRules.join(", ")})`
       : "";
 
+    let message: string;
     if (applied.action === "created") {
-      void vscode.window.showInformationMessage(
-        `EnvPack: Unpacked ${applied.keyCount} key(s) into .env${giNote}.`
-      );
+      message = `Unpacked ${applied.keyCount} key(s) into .env${giNote}.`;
     } else if (applied.action === "merge") {
-      const msg = applied.applied
-        ? `EnvPack: Merged new keys into .env (${applied.keyCount} total keys)${giNote}.`
-        : `EnvPack: Local .env already has all keys from .env.enc${giNote}.`;
-      void vscode.window.showInformationMessage(msg);
+      message = applied.applied
+        ? `Merged new keys into .env (${applied.keyCount} total keys)${giNote}.`
+        : `Local .env already has all keys from .env.enc${giNote}.`;
     } else if (applied.action === "overwrite") {
-      void vscode.window.showInformationMessage(
-        `EnvPack: Overwrote local .env with ${applied.keyCount} key(s)${giNote}.`
-      );
+      message = `Overwrote local .env with ${applied.keyCount} key(s)${giNote}.`;
     } else {
-      void vscode.window.showInformationMessage(`EnvPack: Skipped updating .env${giNote}.`);
+      message = `Skipped updating .env${giNote}.`;
     }
+    void vscode.window.showInformationMessage(`EnvPack: ${message}`);
+    return { kind: "success", message };
   } catch (err: unknown) {
-    void vscode.window.showErrorMessage(`EnvPack Unpack failed: ${formatError(err)}`);
+    const message = formatError(err);
+    void vscode.window.showErrorMessage(`EnvPack Unpack failed: ${message}`);
+    return { kind: "error", message };
   }
 }
 

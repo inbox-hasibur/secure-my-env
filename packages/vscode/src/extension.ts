@@ -5,12 +5,19 @@ import {
   quickMenuCommand,
   unpackCommand,
 } from "./commands";
+import { EnvPackSidebarProvider } from "./sidebarProvider";
 import { getWorkspaceStatus } from "./workspaceService";
 
-/** Activates the EnvPack extension: registers commands, Status Bar pill, and file watchers. */
+export * from "./coreBridge";
+export * from "./workspaceService";
+export { EnvPackSidebarProvider, escapeHtml, renderSidebarHtml } from "./sidebarProvider";
+
+/** Activates the EnvPack extension: registers sidebar, commands, Status Bar pill, and watchers. */
 export function activate(context: vscode.ExtensionContext): void {
   const statusBar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
   statusBar.command = "envpack.quickMenu";
+
+  let sidebarProvider: EnvPackSidebarProvider | undefined;
 
   const refreshStatusBar = () => {
     const folder = vscode.workspace.workspaceFolders?.[0];
@@ -31,30 +38,46 @@ export function activate(context: vscode.ExtensionContext): void {
     statusBar.show();
   };
 
+  const refreshAll = () => {
+    refreshStatusBar();
+    sidebarProvider?.refresh();
+  };
+
+  sidebarProvider = new EnvPackSidebarProvider(refreshAll);
+
   const watcher = vscode.workspace.createFileSystemWatcher("**/{.env,.env.enc,.gitignore}");
-  watcher.onDidCreate(refreshStatusBar, undefined, context.subscriptions);
-  watcher.onDidChange(refreshStatusBar, undefined, context.subscriptions);
-  watcher.onDidDelete(refreshStatusBar, undefined, context.subscriptions);
+  watcher.onDidCreate(refreshAll, undefined, context.subscriptions);
+  watcher.onDidChange(refreshAll, undefined, context.subscriptions);
+  watcher.onDidDelete(refreshAll, undefined, context.subscriptions);
 
   context.subscriptions.push(
     statusBar,
     watcher,
-    vscode.workspace.onDidChangeWorkspaceFolders(refreshStatusBar),
+    vscode.window.registerWebviewViewProvider(
+      EnvPackSidebarProvider.viewType,
+      sidebarProvider,
+      {
+        webviewOptions: {
+          retainContextWhenHidden: false,
+        },
+      }
+    ),
+    vscode.workspace.onDidChangeWorkspaceFolders(refreshAll),
     vscode.commands.registerCommand("envpack.pack", (uri?: vscode.Uri) =>
-      packCommand(uri, refreshStatusBar)
+      packCommand(uri, refreshAll)
     ),
     vscode.commands.registerCommand("envpack.packPaste", (uri?: vscode.Uri) =>
-      packPasteCommand(uri, refreshStatusBar)
+      packPasteCommand(uri, refreshAll)
     ),
     vscode.commands.registerCommand("envpack.unpack", (uri?: vscode.Uri) =>
-      unpackCommand(uri, refreshStatusBar)
+      unpackCommand(uri, refreshAll)
     ),
     vscode.commands.registerCommand("envpack.quickMenu", () =>
-      quickMenuCommand(refreshStatusBar)
+      quickMenuCommand(refreshAll)
     )
   );
 
-  refreshStatusBar();
+  refreshAll();
 }
 
 /** Cleans up resources when the extension is deactivated. */

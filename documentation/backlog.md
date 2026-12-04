@@ -62,9 +62,9 @@
 
 ### Sprint 4 — Visual One-Click VS Code Extension (`packages/vscode`)
 - [x] Integrate `envpack-wasm` (`nodejs` target) into `packages/vscode` extension host with TypeScript bridge, Status Bar pill, Explorer context menus, and interactive commands
-- [ ] Implement **`[🔒 Pack Env]`** (`envpack.pack`) with auto-read `.env`, visual copy-paste fallback box, passphrase reminder, and `.gitignore` guard
-- [ ] Implement **`[🔓 Unpack Env]`** (`envpack.unpack`) with conflict detection and QuickPick (**Overwrite**, **Merge (Add New Keys Only)**, **Skip**)
-- [ ] Package extension (`.vsix`) and verify workflow inside VS Code Extension Development Host
+- [x] Implement **`[🔒 Pack Env]`** (`envpack.pack`) with auto-read `.env`, visual copy-paste fallback box, passphrase reminder, and `.gitignore` guard
+- [x] Implement **`[🔓 Unpack Env]`** (`envpack.unpack`) with conflict detection and QuickPick (**Overwrite**, **Merge (Add New Keys Only)**, **Skip**)
+- [x] Package extension (`.vsix`) and verify workflow inside VS Code Extension Development Host
 
 ### Sprint 5 — Python Package (`PyO3` / `pip install envpack`) & Automated GitHub Actions Publishing
 - [ ] Create PyO3 bindings wrapping `envpack-core` and wire `packages/python/pyproject.toml` Maturin build + Python CLI entry point

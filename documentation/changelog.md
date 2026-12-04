@@ -6,7 +6,14 @@ All notable repository milestones, changes, fixes, and verification results are 
 
 ## 2026-12-04
 
-### VS Code Extension Core Foundation (`packages/vscode`)
+### VS Code Sidebar Webview, Tests & VSIX Packaging (Sprint 4 Complete)
+- Added `packages/vscode/src/sidebarProvider.ts` implementing theme-native `EnvPackSidebarProvider` (`envpack.panel`, `retainContextWhenHidden: false`, 16-byte nonce CSP, HTML escaping, 3-row status card, Pack/Unpack buttons, toggleable Paste Secrets drawer, and inline dismissible status banner) plus pure `renderSidebarHtml` helper.
+- Updated `packages/vscode/src/extension.ts` and `packages/vscode/src/commands.ts` to wire `EnvPackSidebarProvider`, refresh sidebar + Status Bar on file watcher and command events, support pre-filled sidebar paste payloads, and re-export helpers for testing.
+- Added Marketplace/Open VSX `packages/vscode/README.md` and `packages/vscode/tests/vscode.test.mjs` covering `workspaceService`, `coreBridge`, cross-compatibility with `packages/node`, `renderSidebarHtml` CSP/escaping, and `activate` registrations.
+- Locked `packages/vscode/src/**` in `AGENTS.md` and synced `documentation/backlog.md` (marked all Sprint 4 items `[x]`), `documentation/about_project.md`, and `documentation/codebase_map.md`.
+- **Checks:** `npm run build:wasm`, `npm run typecheck`, `npm run build` (`dist/extension.js` `33.2kb`), `npm test` in `packages/vscode` (`7 passed, 0 failed`), `npm run package` (`envpack-0.1.0.vsix`: 9 files, `65.28 KB`), and `cargo test --workspace` (`38 passed, 0 failed`).
+
+### VS Code Extension Core Foundation (`fba281d`)
 - Configured `packages/vscode/package.json` (Activity Bar container, `envpack.panel` webview view, `envpack.pack` / `envpack.packPaste` / `envpack.unpack` / `envpack.quickMenu` commands, Explorer context menus for `.env` and `.env.enc`, `wasm-pack --target nodejs`, `esbuild`, `tsc`, `vsce` scripts, and minimal devDependencies only).
 - Added `packages/vscode/tsconfig.json`, `packages/vscode/.vscodeignore`, monochrome `packages/vscode/media/envpack-icon.svg`, and 128x128 RGBA `packages/vscode/media/icon.png` (generated cleanly via Node `zlib`).
 - Implemented modular TypeScript architecture: `src/coreBridge.ts` (typed wrapper over `envpack-wasm`), `src/workspaceService.ts` (pure VS-Code-independent filesystem & diff/merge service), `src/commands.ts` (passphrase reminder + masked confirmation InputBoxes, paste prompt fallback, diff-badged Merge/Overwrite/Skip QuickPick, Quick Actions menu), and `src/extension.ts` (Status Bar pill + `FileSystemWatcher`).
