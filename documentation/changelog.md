@@ -6,7 +6,14 @@ All notable repository milestones, changes, fixes, and verification results are 
 
 ## 2026-12-04
 
-### Lossless `.env` Parser, Diff/Merge Engine & `.gitignore` Auto-Guard (Sprint 1 Complete)
+### Interactive Rust CLI (`envpack-cli`)
+- Locked `crates/envpack-core/src/**` under `## Locked Completed Modules (DO NOT MODIFY)` in `AGENTS.md`.
+- Implemented `clap` derive routing in `crates/envpack-cli/src/main.rs` (`pack [PASTE]` and `unpack` subcommands) with 2 CLI parsing/definition tests.
+- Added `crates/envpack-cli/src/commands.rs` implementing `run_pack` (inline paste arg, `.env` file auto-read, interactive `dialoguer::Confirm` + multi-line stdin paste fallback ending on `END`/EOF, `PASSPHRASE_TIP`, `rpassword` masked + confirmed passphrase prompt, `--password`, `--password-env`, `--no-gitignore`, and `.gitignore` auto-guard) and `run_unpack` (missing file checks, non-destructive wrong-passphrase failure, diff counts, `dialoguer::Select` Merge/Overwrite/Skip conflict prompt or `--strategy`, `.gitignore` auto-guard) with 3 unit tests.
+- Synced `documentation/backlog.md` (marked first two Sprint 2 items `[x]`), `documentation/about_project.md`, and `documentation/codebase_map.md`.
+- **Checks:** `cargo test --workspace` (28 passed: 23 in `envpack-core`, 5 in `envpack-cli`) and `cargo clippy --workspace --all-targets -- -D warnings` (`exit 0`, zero warnings across the workspace).
+
+### Lossless `.env` Parser, Diff/Merge Engine & `.gitignore` Auto-Guard (`db099ef`)
 - Added `crates/envpack-core/src/parser.rs` implementing lossless `EnvLine` / `EnvDocument` parsing (comments, blank lines, `export ` prefix, unquoted inline `#` stripping, single/double quotes, escapes, multi-line values) and `normalize_pasted_env` with 4 unit tests.
 - Added `crates/envpack-core/src/merge.rs` implementing `diff_env`, `merge_env`, `MergeStrategy` (`Overwrite`, `MergeAddNewOnly`, `Skip`), `KeyConflict`, `EnvDiff`, and `MergeResult` with 3 unit tests.
 - Added `crates/envpack-core/src/gitignore.rs` implementing pure `ensure_gitignore_rules` (`REQUIRED_RULES`: `.env`, `.env.*`, `!.env.enc`, `!.env.example`) with 3 unit tests.

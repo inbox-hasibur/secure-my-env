@@ -137,6 +137,7 @@ envpack/
 │   ├── envpack-cli/
 │   │   ├── Cargo.toml
 │   │   └── src/
+│   │       ├── commands.rs
 │   │       └── main.rs
 │   ├── envpack-core/
 │   │   ├── Cargo.toml
