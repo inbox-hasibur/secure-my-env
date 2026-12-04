@@ -1,0 +1,41 @@
+# AI Agent Governance Rules — `envpack`
+
+Every AI coding agent operating in this repository **MUST** strictly follow all rules below.
+
+---
+
+## Rule 1 — Natural Git Commits (STRICT)
+
+- Every git commit message **MUST** be **2 to 5 words in plain natural language**.
+  - Valid examples: `initialize envpack monorepo structure`, `add core encryption logic`, `login and registration`
+- **NEVER** use colons (`:`), Conventional Commit prefixes (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `style:`, `test:`), ticket/issue IDs, or robotic AI phrasing.
+- Always push verified commits to `origin main`.
+
+---
+
+## Rule 2 — Mandatory Post-Execution Documentation Sync
+
+After **EVERY** code change or task execution, the agent **MUST** always:
+
+1. Regenerate or update affected entries and the dependency graph in `documentation/codebase_map.md`.
+2. Append a concise dated entry to `documentation/changelog.md` describing what changed and which checks passed.
+3. Update `documentation/about_project.md` (and refresh its ASCII File Tree) whenever files are added, removed, moved, or product behavior changes.
+4. Mark completed milestone items `[x]` in `documentation/backlog.md` — **NEVER** invent micro-bugfix sprints (`Sprint 6, 7, 8...`) inside `backlog.md`; all fixes and granular steps belong strictly in `documentation/changelog.md`.
+
+---
+
+## Rule 3 — Locked Completed Modules (Regression Prevention)
+
+- Never modify any module listed under **Locked Completed Modules** below unless the user explicitly writes `UNLOCK <module>`.
+- Modules are added to this list only after being implemented, tested, and explicitly verified by the user.
+
+## Locked Completed Modules (DO NOT MODIFY)
+
+*(None yet — modules will be added once verified by the user.)*
+
+---
+
+## Rule 4 — Verification Gate
+
+- Before committing and pushing any change, run the relevant compiler, linter, and test checks for every touched package (e.g., `cargo check --workspace`, `cargo test --workspace`, `cargo clippy --workspace --all-targets`, `npm run lint`, `pytest`, etc.).
+- Never commit broken builds or unverified edits, and report only checks that actually ran after the final edit.

@@ -129,6 +129,7 @@ Complete file layout of the `envpack` repository (excluding `target/`, `node_mod
 ```text
 envpack/
 ├── .gitignore
+├── AGENTS.md
 ├── Cargo.lock
 ├── Cargo.toml
 ├── README.md
@@ -147,7 +148,9 @@ envpack/
 │           └── lib.rs
 ├── documentation/
 │   ├── about_project.md
-│   └── backlog.md
+│   ├── backlog.md
+│   ├── changelog.md
+│   └── codebase_map.md
 └── packages/
     ├── node/
     │   └── package.json
