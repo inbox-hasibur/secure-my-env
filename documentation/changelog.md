@@ -6,7 +6,13 @@ All notable repository milestones, changes, fixes, and verification results are 
 
 ## 2026-12-04
 
-### Interactive Rust CLI (`envpack-cli`)
+### CLI Binary Integration Tests (Sprint 2 Complete)
+- Added `crates/envpack-cli/tests/cli_integration.rs` with 6 end-to-end integration tests running the real compiled `envpack` binary (`CARGO_BIN_EXE_envpack`) inside isolated RAII temporary directories: auto-read `pack` + `.gitignore` update, inline pasted `pack` without local `.env`, clean-folder `unpack`, `--strategy merge|overwrite|skip`, wrong-passphrase non-zero exit preserving existing `.env`, and `--password-env`.
+- Locked `crates/envpack-cli/src/**` under `## Locked Completed Modules (DO NOT MODIFY)` in `AGENTS.md`.
+- Synced `documentation/backlog.md` (marked all Sprint 2 items `[x]`), `documentation/about_project.md`, and `documentation/codebase_map.md`.
+- **Checks:** `cargo test --workspace` (34 passed: 23 in `envpack-core`, 5 unit + 6 integration in `envpack-cli`) and `cargo clippy --workspace --all-targets -- -D warnings` (`exit 0`, zero warnings across the workspace).
+
+### Interactive Rust CLI (`91d9399`)
 - Locked `crates/envpack-core/src/**` under `## Locked Completed Modules (DO NOT MODIFY)` in `AGENTS.md`.
 - Implemented `clap` derive routing in `crates/envpack-cli/src/main.rs` (`pack [PASTE]` and `unpack` subcommands) with 2 CLI parsing/definition tests.
 - Added `crates/envpack-cli/src/commands.rs` implementing `run_pack` (inline paste arg, `.env` file auto-read, interactive `dialoguer::Confirm` + multi-line stdin paste fallback ending on `END`/EOF, `PASSPHRASE_TIP`, `rpassword` masked + confirmed passphrase prompt, `--password`, `--password-env`, `--no-gitignore`, and `.gitignore` auto-guard) and `run_unpack` (missing file checks, non-destructive wrong-passphrase failure, diff counts, `dialoguer::Select` Merge/Overwrite/Skip conflict prompt or `--strategy`, `.gitignore` auto-guard) with 3 unit tests.

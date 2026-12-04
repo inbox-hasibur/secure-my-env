@@ -53,7 +53,7 @@
 ### Sprint 2 — Interactive Rust CLI (`envpack-cli`)
 - [x] Implement `clap` command routing for `envpack pack`, `envpack pack "<pasted>"`, and `envpack unpack`
 - [x] Add passphrase reminder UX, masked password + confirmation prompts (`rpassword`), and interactive conflict resolution menu (`dialoguer`)
-- [ ] Wire automatic `.gitignore` protection into CLI workflows and add end-to-end CLI integration tests
+- [x] Wire automatic `.gitignore` protection into CLI workflows and add end-to-end CLI integration tests
 
 ### Sprint 3 — WebAssembly Bridge (`envpack-wasm`) & NPM Package (`npm i envpack`)
 - [ ] Expose `pack`, `unpack`, diff preview, and `.gitignore` guard helpers in `crates/envpack-wasm` via `wasm-bindgen`

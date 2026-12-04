@@ -32,6 +32,7 @@ After **EVERY** code change or task execution, the agent **MUST** always:
 ## Locked Completed Modules (DO NOT MODIFY)
 
 - `crates/envpack-core/src/**` (Sprint 1 pure core engine: crypto, format codec, parser, diff/merge, gitignore guard)
+- `crates/envpack-cli/src/**` (Sprint 2 interactive Rust CLI: `pack`, `pack "<pasted>"`, `unpack`, prompts, `.gitignore` guard)
 
 ---
 

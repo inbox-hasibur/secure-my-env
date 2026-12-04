@@ -136,9 +136,11 @@ envpack/
 ├── crates/
 │   ├── envpack-cli/
 │   │   ├── Cargo.toml
-│   │   └── src/
-│   │       ├── commands.rs
-│   │       └── main.rs
+│   │   ├── src/
+│   │   │   ├── commands.rs
+│   │   │   └── main.rs
+│   │   └── tests/
+│   │       └── cli_integration.rs
 │   ├── envpack-core/
 │   │   ├── Cargo.toml
 │   │   └── src/
