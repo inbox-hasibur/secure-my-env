@@ -67,10 +67,10 @@
 
     <!-- Action Buttons -->
     <rect x="74" y="212" width="388" height="42" rx="8" fill="url(#primaryBtn)"/>
-    <text x="268" y="238" text-anchor="middle" fill="#022c22" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="14" font-weight="700">🔒  Pack .env → .env.enc</text>
+    <text x="268" y="238" text-anchor="middle" fill="#022c22" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="14" font-weight="700">🔒  Push .env → .env.enc</text>
 
     <rect x="74" y="266" width="388" height="42" rx="8" fill="#1e293b" stroke="#334155"/>
-    <text x="268" y="292" text-anchor="middle" fill="#f1f5f9" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="14" font-weight="600">🔓  Unpack .env.enc → .env</text>
+    <text x="268" y="292" text-anchor="middle" fill="#f1f5f9" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="14" font-weight="600">🔓  Pull .env.enc → .env</text>
 
     <!-- Paste Drawer Preview -->
     <text x="74" y="334" fill="#94a3b8" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" text-decoration="underline">Paste .env instead</text>
@@ -79,7 +79,7 @@
     <text x="102" y="385" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12.5">PORT=3000</text>
     <text x="102" y="407" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12.5">DATABASE_URL="postgres://••••••••"</text>
     <rect x="90" y="440" width="356" height="32" rx="6" fill="#1e293b"/>
-    <text x="268" y="461" text-anchor="middle" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12.5" font-weight="600">Pack Pasted Secrets</text>
+    <text x="268" y="461" text-anchor="middle" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12.5" font-weight="600">Push Pasted Secrets</text>
   </g>
 
   <!-- RIGHT PANEL: TERMINAL WINDOW -->
@@ -97,20 +97,20 @@
 
     <!-- Terminal Lines -->
     <g font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="14">
-      <!-- Pack command -->
+      <!-- Push command -->
       <text x="26" y="84" fill="#34d399" font-weight="700">$</text>
-      <text x="44" y="84" fill="#f8fafc" font-weight="600">secure-my-env pack</text>
+      <text x="44" y="84" fill="#f8fafc" font-weight="600">secure-my-env push</text>
       <text x="26" y="112" fill="#94a3b8" font-size="12.5">Tip: Use a strong passphrase you reliably remember.</text>
       <text x="26" y="138" fill="#cbd5e1">Passphrase: <tspan fill="#64748b">••••••••••••••</tspan></text>
       <text x="26" y="164" fill="#cbd5e1">Confirm passphrase: <tspan fill="#64748b">••••••••••••••</tspan></text>
-      <text x="26" y="196" fill="#34d399" font-weight="600">✓ Packed 12 keys into .env.enc (.gitignore protected)</text>
+      <text x="26" y="196" fill="#34d399" font-weight="600">✓ Pushed 12 keys into .env.enc (.gitignore protected)</text>
 
       <!-- Divider -->
       <line x1="26" y1="224" x2="556" y2="224" stroke="#1e293b" stroke-dasharray="4 4"/>
 
-      <!-- Unpack command -->
+      <!-- Pull command -->
       <text x="26" y="260" fill="#34d399" font-weight="700">$</text>
-      <text x="44" y="260" fill="#f8fafc" font-weight="600">secure-my-env unpack</text>
+      <text x="44" y="260" fill="#f8fafc" font-weight="600">secure-my-env pull</text>
       <text x="26" y="288" fill="#cbd5e1">Passphrase: <tspan fill="#64748b">••••••••••••••</tspan></text>
       <text x="26" y="318" fill="#fbbf24">Existing .env detected (+3 new, ~2 conflicting, =7 unchanged)</text>
 

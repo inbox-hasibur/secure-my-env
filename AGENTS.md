@@ -31,14 +31,14 @@ After **EVERY** code change or task execution, the agent **MUST** always:
 
 ## Locked Completed Modules (DO NOT MODIFY)
 
-- `crates/secure-my-env-core/src/**` (Sprint 1 pure core engine: crypto, format codec `SMYENV1\0`, parser, diff/merge, gitignore guard)
-- `crates/secure-my-env-cli/src/**` (Sprint 2 interactive Rust CLI: `pack`, `pack "<pasted>"`, `unpack`, prompts, `.gitignore` guard)
+- `crates/secure-my-env-core/src/**` (Sprint 1 pure core engine: crypto, format codec `SMYENV1\0`, parser, diff/merge, gitignore guard, `push`/`pull`/`pack`/`unpack`)
+- `crates/secure-my-env-cli/src/**` (Sprint 2 interactive Rust CLI: `push`, `push "<pasted>"`, `pull`, `pack`/`unpack` aliases, prompts, `.gitignore` guard)
 - `crates/secure-my-env-wasm/src/**` (Sprint 3 WebAssembly bridge: `wasm-bindgen` exports, JSON diff/merge/gitignore helpers, `wasm32` `getrandom` config)
 - `packages/node/src/**` (Sprint 3 NPM programmatic API & TypeScript declarations over `secure-my-env-wasm`)
-- `packages/node/bin/**` (Sprint 3 NPM CLI `secure-my-env` with TTY masking, interactive paste/merge prompts, `.gitignore` guard)
-- `packages/vscode/src/**` (Sprint 4 VS Code Extension TypeScript bridge, pure workspace service, commands, Activity Bar sidebar webview, and Status Bar integration)
+- `packages/node/bin/**` (Sprint 3 NPM CLI `secure-my-env` with `push`/`pull` + aliases, TTY masking, interactive paste/merge prompts, `.gitignore` guard)
+- `packages/vscode/src/**` (Sprint 4 VS Code Extension TypeScript bridge, pure workspace service, `push`/`pull` commands, Activity Bar sidebar webview, and Status Bar integration)
 - `packages/python/src/**` (Sprint 5 PyO3 `_native` Rust extension bindings wrapping `secure-my-env-core`)
-- `packages/python/python/**` (Sprint 5 Python API `secure_my_env` and zero-dependency `secure-my-env` CLI)
+- `packages/python/python/**` (Sprint 5 Python API `secure_my_env` and zero-dependency `secure-my-env` `push`/`pull` CLI)
 
 ---
 

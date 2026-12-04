@@ -1,9 +1,9 @@
 import * as vscode from "vscode";
 import {
-  packCommand,
-  packPasteCommand,
+  pullCommand,
+  pushCommand,
+  pushPasteCommand,
   quickMenuCommand,
-  unpackCommand,
 } from "./commands";
 import { SecureMyEnvSidebarProvider } from "./sidebarProvider";
 import { getWorkspaceStatus } from "./workspaceService";
@@ -23,7 +23,7 @@ export function activate(context: vscode.ExtensionContext): void {
     const folder = vscode.workspace.workspaceFolders?.[0];
     if (!folder) {
       statusBar.text = "$(lock) SecureMyEnv";
-      statusBar.tooltip = "SecureMyEnv: Open a workspace to pack or unpack .env files";
+      statusBar.tooltip = "SecureMyEnv: Open a workspace to push or pull .env files";
       statusBar.show();
       return;
     }
@@ -63,14 +63,14 @@ export function activate(context: vscode.ExtensionContext): void {
       }
     ),
     vscode.workspace.onDidChangeWorkspaceFolders(refreshAll),
-    vscode.commands.registerCommand("secure-my-env.pack", (uri?: vscode.Uri) =>
-      packCommand(uri, refreshAll)
+    vscode.commands.registerCommand("secure-my-env.push", (uri?: vscode.Uri) =>
+      pushCommand(uri, refreshAll)
     ),
-    vscode.commands.registerCommand("secure-my-env.packPaste", (uri?: vscode.Uri) =>
-      packPasteCommand(uri, refreshAll)
+    vscode.commands.registerCommand("secure-my-env.pushPaste", (uri?: vscode.Uri) =>
+      pushPasteCommand(uri, refreshAll)
     ),
-    vscode.commands.registerCommand("secure-my-env.unpack", (uri?: vscode.Uri) =>
-      unpackCommand(uri, refreshAll)
+    vscode.commands.registerCommand("secure-my-env.pull", (uri?: vscode.Uri) =>
+      pullCommand(uri, refreshAll)
     ),
     vscode.commands.registerCommand("secure-my-env.quickMenu", () =>
       quickMenuCommand(refreshAll)

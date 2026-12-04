@@ -2,12 +2,12 @@ import * as path from "node:path";
 import * as vscode from "vscode";
 import { MergeStrategy, PASSPHRASE_TIP, normalizePasted } from "./coreBridge";
 import {
-  PackResult,
-  applyUnpack,
+  PushResult,
+  applyPull,
   getWorkspaceStatus,
-  packFromFile,
-  packFromPaste,
-  previewUnpack,
+  previewPull,
+  pushFromFile,
+  pushFromPaste,
 } from "./workspaceService";
 
 export interface CommandOutcome {
@@ -86,21 +86,21 @@ async function promptExistingPassphrase(): Promise<string | undefined> {
   });
 }
 
-function formatPackSummary(result: PackResult): string {
+function formatPushSummary(result: PushResult): string {
   const giSuffix = result.gitignoreChanged
     ? ` and updated .gitignore (${result.addedGitignoreRules.join(", ")})`
     : "";
-  return `Packed ${result.keyCount} key(s) into .env.enc (${result.bytesWritten} bytes)${giSuffix}.`;
+  return `Pushed ${result.keyCount} key(s) into .env.enc (${result.bytesWritten} bytes)${giSuffix}.`;
 }
 
-function showPackNotification(result: PackResult): CommandOutcome {
-  const summary = formatPackSummary(result);
+function showPushNotification(result: PushResult): CommandOutcome {
+  const summary = formatPushSummary(result);
   void vscode.window.showInformationMessage(`SecureMyEnv: ${summary}`);
   return { kind: "success", message: summary };
 }
 
-/** Handles `secure-my-env.pack`: auto-reads `.env` or falls back to copy-paste flow. */
-export async function packCommand(
+/** Handles `secure-my-env.push`: auto-reads `.env` or falls back to copy-paste flow. */
+export async function pushCommand(
   resourceUri?: vscode.Uri,
   onStatusChanged?: () => void
 ): Promise<CommandOutcome | undefined> {
@@ -117,7 +117,7 @@ export async function packCommand(
       "Open SecureMyEnv Sidebar"
     );
     if (choice === "Paste Secrets") {
-      return packPasteCommand(resourceUri, onStatusChanged);
+      return pushPasteCommand(resourceUri, onStatusChanged);
     }
     if (choice === "Open SecureMyEnv Sidebar") {
       await vscode.commands.executeCommand("secure-my-env.panel.focus");
@@ -131,18 +131,18 @@ export async function packCommand(
   }
 
   try {
-    const result = packFromFile(workspaceDir, passphrase);
+    const result = pushFromFile(workspaceDir, passphrase);
     onStatusChanged?.();
-    return showPackNotification(result);
+    return showPushNotification(result);
   } catch (err: unknown) {
     const message = formatError(err);
-    void vscode.window.showErrorMessage(`SecureMyEnv Pack failed: ${message}`);
+    void vscode.window.showErrorMessage(`SecureMyEnv Push failed: ${message}`);
     return { kind: "error", message };
   }
 }
 
-/** Handles `secure-my-env.packPaste`: prompts for pasted `.env` content (if not prefilled) and encrypts. */
-export async function packPasteCommand(
+/** Handles `secure-my-env.pushPaste`: prompts for pasted `.env` content (if not prefilled) and encrypts. */
+export async function pushPasteCommand(
   resourceUri?: vscode.Uri,
   onStatusChanged?: () => void,
   preFilledPaste?: string
@@ -155,7 +155,7 @@ export async function packPasteCommand(
   let rawPaste = preFilledPaste;
   if (rawPaste === undefined) {
     rawPaste = await vscode.window.showInputBox({
-      title: "SecureMyEnv: Paste & Pack .env",
+      title: "SecureMyEnv: Paste & Push .env",
       prompt:
         "Paste .env variables (supports KEY=VALUE\\nKEY2=VALUE2; or use the SecureMyEnv Sidebar for a multi-line box).",
       placeHolder: "PORT=3000\\nAPI_KEY=secret",
@@ -168,7 +168,7 @@ export async function packPasteCommand(
     }
   } else if (normalizePasted(rawPaste).length === 0) {
     const message = "Pasted .env content is empty.";
-    void vscode.window.showErrorMessage(`SecureMyEnv Paste & Pack failed: ${message}`);
+    void vscode.window.showErrorMessage(`SecureMyEnv Paste & Push failed: ${message}`);
     return { kind: "error", message };
   }
 
@@ -178,12 +178,12 @@ export async function packPasteCommand(
   }
 
   try {
-    const result = packFromPaste(workspaceDir, rawPaste, passphrase);
+    const result = pushFromPaste(workspaceDir, rawPaste, passphrase);
     onStatusChanged?.();
-    return showPackNotification(result);
+    return showPushNotification(result);
   } catch (err: unknown) {
     const message = formatError(err);
-    void vscode.window.showErrorMessage(`SecureMyEnv Paste & Pack failed: ${message}`);
+    void vscode.window.showErrorMessage(`SecureMyEnv Paste & Push failed: ${message}`);
     return { kind: "error", message };
   }
 }
@@ -192,8 +192,8 @@ interface StrategyQuickPickItem extends vscode.QuickPickItem {
   strategy: MergeStrategy;
 }
 
-/** Handles `secure-my-env.unpack`: decrypts `.env.enc` and offers Merge / Overwrite / Skip on conflicts. */
-export async function unpackCommand(
+/** Handles `secure-my-env.pull`: decrypts `.env.enc` and offers Merge / Overwrite / Skip on conflicts. */
+export async function pullCommand(
   resourceUri?: vscode.Uri,
   onStatusChanged?: () => void
 ): Promise<CommandOutcome | undefined> {
@@ -204,7 +204,7 @@ export async function unpackCommand(
 
   const status = getWorkspaceStatus(workspaceDir);
   if (!status.hasEnvEnc) {
-    const message = "No .env.enc file found in this workspace. Run Pack first.";
+    const message = "No .env.enc file found in this workspace. Run Push first.";
     void vscode.window.showWarningMessage(`SecureMyEnv: ${message}`);
     return { kind: "error", message };
   }
@@ -216,10 +216,10 @@ export async function unpackCommand(
 
   let preview;
   try {
-    preview = previewUnpack(workspaceDir, passphrase);
+    preview = previewPull(workspaceDir, passphrase);
   } catch (err: unknown) {
     const message = formatError(err);
-    void vscode.window.showErrorMessage(`SecureMyEnv Unpack failed: ${message}`);
+    void vscode.window.showErrorMessage(`SecureMyEnv Pull failed: ${message}`);
     return { kind: "error", message };
   }
 
@@ -246,7 +246,7 @@ export async function unpackCommand(
 
     const picked = await vscode.window.showQuickPick(items, {
       title: `SecureMyEnv: Existing .env detected (+${added.length} new, ~${conflicting.length} conflicting, =${unchanged.length} unchanged)`,
-      placeHolder: "Choose how to unpack .env.enc",
+      placeHolder: "Choose how to pull .env.enc",
       ignoreFocusOut: true,
     });
     if (!picked) {
@@ -256,7 +256,7 @@ export async function unpackCommand(
   }
 
   try {
-    const applied = applyUnpack(workspaceDir, preview.decrypted, strategy);
+    const applied = applyPull(workspaceDir, preview.decrypted, strategy);
     onStatusChanged?.();
 
     const giNote = applied.gitignoreChanged
@@ -265,7 +265,7 @@ export async function unpackCommand(
 
     let message: string;
     if (applied.action === "created") {
-      message = `Unpacked ${applied.keyCount} key(s) into .env${giNote}.`;
+      message = `Pulled ${applied.keyCount} key(s) into .env${giNote}.`;
     } else if (applied.action === "merge") {
       message = applied.applied
         ? `Merged new keys into .env (${applied.keyCount} total keys)${giNote}.`
@@ -279,7 +279,7 @@ export async function unpackCommand(
     return { kind: "success", message };
   } catch (err: unknown) {
     const message = formatError(err);
-    void vscode.window.showErrorMessage(`SecureMyEnv Unpack failed: ${message}`);
+    void vscode.window.showErrorMessage(`SecureMyEnv Pull failed: ${message}`);
     return { kind: "error", message };
   }
 }
@@ -302,19 +302,19 @@ export async function quickMenuCommand(onStatusChanged?: () => void): Promise<vo
 
   const actions: ActionItem[] = [
     {
-      label: "$(lock) Pack .env -> .env.enc",
+      label: "$(lock) Push .env -> .env.enc",
       description: status.hasEnv ? `Encrypt ${status.envKeyCount} key(s)` : "No .env (offers paste)",
-      commandId: "secure-my-env.pack",
+      commandId: "secure-my-env.push",
     },
     {
-      label: "$(clippy) Paste & Pack .env",
+      label: "$(clippy) Paste & Push .env",
       description: "Paste secrets directly without a .env file",
-      commandId: "secure-my-env.packPaste",
+      commandId: "secure-my-env.pushPaste",
     },
     {
-      label: "$(unlock) Unpack .env.enc -> .env",
+      label: "$(unlock) Pull .env.enc -> .env",
       description: status.hasEnvEnc ? "Decrypt with Merge / Overwrite / Skip" : "No .env.enc found",
-      commandId: "secure-my-env.unpack",
+      commandId: "secure-my-env.pull",
     },
     {
       label: "$(layout-sidebar-left) Open SecureMyEnv Sidebar",
@@ -333,12 +333,12 @@ export async function quickMenuCommand(onStatusChanged?: () => void): Promise<vo
   }
 
   const targetUri = vscode.Uri.file(workspaceDir);
-  if (picked.commandId === "secure-my-env.pack") {
-    await packCommand(targetUri, onStatusChanged);
-  } else if (picked.commandId === "secure-my-env.packPaste") {
-    await packPasteCommand(targetUri, onStatusChanged);
-  } else if (picked.commandId === "secure-my-env.unpack") {
-    await unpackCommand(targetUri, onStatusChanged);
+  if (picked.commandId === "secure-my-env.push") {
+    await pushCommand(targetUri, onStatusChanged);
+  } else if (picked.commandId === "secure-my-env.pushPaste") {
+    await pushPasteCommand(targetUri, onStatusChanged);
+  } else if (picked.commandId === "secure-my-env.pull") {
+    await pullCommand(targetUri, onStatusChanged);
   } else {
     await vscode.commands.executeCommand(picked.commandId);
   }

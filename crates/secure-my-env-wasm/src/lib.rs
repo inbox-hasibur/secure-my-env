@@ -2,7 +2,7 @@
 
 use secure_my_env_core::{
     EnvDiff, GitignoreUpdate, KeyConflict, MergeResult, MergeStrategy, PASSPHRASE_TIP, VERSION,
-    diff_env, ensure_gitignore_rules, merge_env, normalize_pasted_env, pack, unpack,
+    diff_env, ensure_gitignore_rules, merge_env, normalize_pasted_env, pack, pull, push, unpack,
 };
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
@@ -126,6 +126,25 @@ pub fn normalize_pasted(input: &str) -> String {
 }
 
 /// Encrypts `.env` plaintext into a `.env.enc` v1 binary buffer.
+///
+/// # Errors
+/// Returns a JavaScript `Error` if `passphrase` is empty or encryption fails.
+#[wasm_bindgen]
+pub fn push_env(plaintext: &str, passphrase: &str) -> Result<Vec<u8>, JsError> {
+    push(plaintext, passphrase).map_err(|err| JsError::new(&err.to_string()))
+}
+
+/// Decrypts a `.env.enc` binary buffer into UTF-8 `.env` text.
+///
+/// # Errors
+/// Returns a JavaScript `Error` if the passphrase is wrong, header is invalid, or payload is corrupted.
+#[wasm_bindgen]
+pub fn pull_env(data: &[u8], passphrase: &str) -> Result<String, JsError> {
+    let decrypted = pull(data, passphrase).map_err(|err| JsError::new(&err.to_string()))?;
+    Ok(decrypted.to_string())
+}
+
+/// Legacy alias for [`push_env`]: encrypts `.env` plaintext into `.env.enc`.
 ///
 /// # Errors
 /// Returns a JavaScript `Error` if `passphrase` is empty or encryption fails.

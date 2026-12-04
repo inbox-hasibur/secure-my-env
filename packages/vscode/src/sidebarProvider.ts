@@ -1,6 +1,6 @@
 import * as crypto from "node:crypto";
 import * as vscode from "vscode";
-import { packCommand, packPasteCommand, unpackCommand } from "./commands";
+import { pullCommand, pushCommand, pushPasteCommand } from "./commands";
 import { PASSPHRASE_TIP } from "./coreBridge";
 import { WorkspaceStatus, getWorkspaceStatus } from "./workspaceService";
 
@@ -55,7 +55,7 @@ export function renderSidebarHtml(params: SidebarRenderParams): string {
   const encValue = status
     ? status.hasEnvEnc
       ? `Ready &bull; ${escapeHtml(formatByteSize(status.envEncBytes))}`
-      : "Not packed"
+      : "Not pushed"
     : "No workspace";
   const encTone = status?.hasEnvEnc ? "status-ok" : "status-warn";
 
@@ -66,8 +66,8 @@ export function renderSidebarHtml(params: SidebarRenderParams): string {
     : "No workspace";
   const giTone = status?.gitignoreProtected ? "status-ok" : "status-warn";
 
-  const unpackDisabledAttr = !status || !status.hasEnvEnc ? "disabled" : "";
-  const unpackTitle =
+  const pullDisabledAttr = !status || !status.hasEnvEnc ? "disabled" : "";
+  const pullTitle =
     !status || !status.hasEnvEnc
       ? "No .env.enc file found in the active workspace"
       : "Decrypt .env.enc into .env";
@@ -316,14 +316,14 @@ export function renderSidebarHtml(params: SidebarRenderParams): string {
     </section>
 
     <section class="actions" aria-label="Actions">
-      <button id="packBtn" class="btn-primary" type="button">Pack .env &rarr; .env.enc</button>
-      <button id="unpackBtn" class="btn-secondary" type="button" ${unpackDisabledAttr} title="${escapeHtml(unpackTitle)}">Unpack .env.enc &rarr; .env</button>
+      <button id="pushBtn" class="btn-primary" type="button">Push .env &rarr; .env.enc</button>
+      <button id="pullBtn" class="btn-secondary" type="button" ${pullDisabledAttr} title="${escapeHtml(pullTitle)}">Pull .env.enc &rarr; .env</button>
       <button id="togglePasteBtn" class="link-toggle" type="button">Paste .env instead</button>
     </section>
 
     <section id="pasteDrawer" class="card paste-drawer"${drawerOpenAttr} aria-label="Paste Secrets">
       <textarea id="pasteInput" placeholder="PORT=3000&#10;API_KEY=..."></textarea>
-      <button id="packPasteBtn" class="btn-primary" type="button">Pack Pasted Secrets</button>
+      <button id="pushPasteBtn" class="btn-primary" type="button">Push Pasted Secrets</button>
       <p class="tip">${safeTip}</p>
     </section>
   </div>
@@ -331,12 +331,12 @@ export function renderSidebarHtml(params: SidebarRenderParams): string {
   <script nonce="${safeNonce}">
     (function () {
       const vscode = acquireVsCodeApi();
-      const packBtn = document.getElementById("packBtn");
-      const unpackBtn = document.getElementById("unpackBtn");
+      const pushBtn = document.getElementById("pushBtn");
+      const pullBtn = document.getElementById("pullBtn");
       const togglePasteBtn = document.getElementById("togglePasteBtn");
       const pasteDrawer = document.getElementById("pasteDrawer");
       const pasteInput = document.getElementById("pasteInput");
-      const packPasteBtn = document.getElementById("packPasteBtn");
+      const pushPasteBtn = document.getElementById("pushPasteBtn");
       const dismissBannerBtn = document.getElementById("dismissBannerBtn");
       const banner = document.getElementById("banner");
 
@@ -366,15 +366,15 @@ export function renderSidebarHtml(params: SidebarRenderParams): string {
         });
       }
 
-      if (packBtn) {
-        packBtn.addEventListener("click", () => {
-          vscode.postMessage({ type: "pack" });
+      if (pushBtn) {
+        pushBtn.addEventListener("click", () => {
+          vscode.postMessage({ type: "push" });
         });
       }
 
-      if (unpackBtn) {
-        unpackBtn.addEventListener("click", () => {
-          vscode.postMessage({ type: "unpack" });
+      if (pullBtn) {
+        pullBtn.addEventListener("click", () => {
+          vscode.postMessage({ type: "pull" });
         });
       }
 
@@ -387,15 +387,15 @@ export function renderSidebarHtml(params: SidebarRenderParams): string {
         });
       }
 
-      if (packPasteBtn && pasteInput) {
-        packPasteBtn.addEventListener("click", () => {
+      if (pushPasteBtn && pasteInput) {
+        pushPasteBtn.addEventListener("click", () => {
           const rawText = pasteInput.value;
           if (!rawText.trim()) {
-            showBanner("error", "Paste .env variables before packing.");
+            showBanner("error", "Paste .env variables before pushing.");
             pasteInput.focus();
             return;
           }
-          vscode.postMessage({ type: "packPaste", rawText });
+          vscode.postMessage({ type: "pushPaste", rawText });
         });
       }
 
@@ -481,20 +481,20 @@ export class SecureMyEnvSidebarProvider implements vscode.WebviewViewProvider {
 
     const targetUri = folder.uri;
 
-    if (msg.type === "pack") {
+    if (msg.type === "push" || msg.type === "pack") {
       const status = getWorkspaceStatus(folder.uri.fsPath);
       if (!status.hasEnv) {
         this.openPasteDrawer = true;
         this.feedback = {
           kind: "error",
-          message: "No .env file found. Paste your variables below to pack .env.enc.",
+          message: "No .env file found. Paste your variables below to push .env.enc.",
         };
         this.postToWebview({ type: "openPaste" });
         this.postToWebview({ type: "feedback", ...this.feedback });
         return;
       }
 
-      const outcome = await packCommand(targetUri, this.onStatusChanged);
+      const outcome = await pushCommand(targetUri, this.onStatusChanged);
       if (outcome) {
         this.feedback = outcome;
         this.postToWebview({ type: "feedback", ...outcome });
@@ -502,9 +502,9 @@ export class SecureMyEnvSidebarProvider implements vscode.WebviewViewProvider {
       return;
     }
 
-    if (msg.type === "packPaste") {
+    if (msg.type === "pushPaste" || msg.type === "packPaste") {
       const rawText = typeof msg.rawText === "string" ? msg.rawText : "";
-      const outcome = await packPasteCommand(targetUri, this.onStatusChanged, rawText);
+      const outcome = await pushPasteCommand(targetUri, this.onStatusChanged, rawText);
       if (outcome) {
         this.feedback = outcome;
         if (outcome.kind === "success") {
@@ -516,8 +516,8 @@ export class SecureMyEnvSidebarProvider implements vscode.WebviewViewProvider {
       return;
     }
 
-    if (msg.type === "unpack") {
-      const outcome = await unpackCommand(targetUri, this.onStatusChanged);
+    if (msg.type === "pull" || msg.type === "unpack") {
+      const outcome = await pullCommand(targetUri, this.onStatusChanged);
       if (outcome) {
         this.feedback = outcome;
         this.postToWebview({ type: "feedback", ...outcome });

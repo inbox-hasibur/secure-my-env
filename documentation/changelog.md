@@ -6,7 +6,15 @@ All notable repository milestones, changes, fixes, and verification results are 
 
 ## 2026-12-04
 
-### Full Brand & Package Rename (`envpack` -> `secure-my-env` / `SecureMyEnv` / `Incode BD`)
+### Clean Logo, Fixed Badges, Showcase SVG & `push` / `pull` UX Upgrade
+- Designed clean transparent vector logo [assets/logo.svg](assets/logo.svg) and regenerated matching supersampled `128x128` transparent [packages/vscode/media/icon.png](packages/vscode/media/icon.png) (`8.96 KB`).
+- Replaced cached `assets/preview.svg` with cache-busted [assets/showcase.svg](assets/showcase.svg) showing `SecureMyEnv` and `secure-my-env push` / `secure-my-env pull` workflows side-by-side.
+- Fixed [README.md](README.md) Shields.io badges (`style=flat-square`, verified working `rust`, `webassembly`, `nodedotjs`, `python`, and `vscodium` icon slugs — replacing broken `visualstudiocode` and pipe characters).
+- Upgraded primary commands from `pack`/`unpack` to **`push`/`pull`** (while preserving `pack`/`unpack` as backward-compatible aliases) across `crates/secure-my-env-core` (`push`, `pull`), `crates/secure-my-env-cli` (`Push`/`Pull` with `alias = "pack"/"unpack"`, `PushArgs`, `PullArgs`, `run_push`, `run_pull`), `crates/secure-my-env-wasm` (`push_env`, `pull_env`), `packages/node` (`push`, `pull`, `pushFile`, `pullFile`, `bin/secure-my-env.js`), `packages/python` (`push_env`, `pull_env`, `push`, `pull`, `push_file`, `pull_file`, `cli.py` `argparse` aliases), and `packages/vscode` (`secure-my-env.push`, `pushPaste`, `pull`, `quickMenu`, Sidebar UI buttons, notification messages).
+- Restored files stranded during user's OneDrive -> `C:\Users\inbox\Documents\GitHub\envpack` relocation, ran `npm ci` in `packages/vscode`, synced `documentation/about_project.md`, `documentation/backlog.md`, and `documentation/codebase_map.md`, and re-locked all modules in `AGENTS.md`.
+- **Checks:** `cargo test --workspace` (`38 passed, 0 failed`), `cargo clippy --workspace --all-targets -- -D warnings` (`0 warnings`), `packages/node` `npm run build:wasm` + `npm test` (`8 passed, 0 failed`), `packages/vscode` `npm ci` + `build:wasm` + `typecheck` + `build` + `npm test` (`7 passed, 0 failed`) + `vsce package` (`secure-my-env-0.1.0.vsix`: 9 files, `72.88 KB`), `packages/python` `maturin develop` (`secure_my_env-0.1.0-cp39-abi3-win_amd64.whl`) + `secure-my-env.exe --version` + `unittest` (`Ran 6 tests -> OK`), XML check (`SVGS_XML_OK`), and live HTTP `200 XML_OK` verification on all 7 Shields.io badges.
+
+### Full Brand & Package Rename (`envpack` -> `secure-my-env` / `SecureMyEnv` / `Incode BD`) (`6a0b709`)
 - Executed full rebrand across all crates, packages, tests, assets, CI/CD, and documentation after `UNLOCK ALL` permission:
   - Renamed workspace crates (`crates/envpack-core`, `crates/envpack-cli`, `crates/envpack-wasm` -> `crates/secure-my-env-core`, `crates/secure-my-env-cli`, `crates/secure-my-env-wasm`), binary name (`secure-my-env`), error type (`SecureMyEnvError`), `.gitignore` header (`# secure-my-env`), `.env.enc` v1 magic signature (`b"SMYENV1\0"`), and workspace `authors`/`repository` (`Incode BD <contact@incodebd.com>`, `https://github.com/inbox-hasibur/secure-my-env`).
   - Updated `packages/node` (`"name": "secure-my-env"`, `bin/secure-my-env.js`, WASM glue import `secure_my_env_wasm.js`, `packages/node/README.md`, `tests/node.test.mjs`).

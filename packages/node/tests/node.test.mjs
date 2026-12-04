@@ -53,15 +53,15 @@ function resolveRustBinary() {
 }
 
 describe("Programmatic Node API", () => {
-  it("packs and unpacks multiline unicode .env round-trip", () => {
+  it("pushes and pulls multiline unicode .env round-trip", () => {
     const sample = "# Team config\nPORT=3000\nGREETING=\"হ্যালো secure-my-env\"\n";
-    const packed = secureMyEnv.pack(sample, "api-passphrase");
-    assert.ok(packed instanceof Uint8Array);
-    assert.ok(packed.length >= 53);
+    const encrypted = secureMyEnv.push(sample, "api-passphrase");
+    assert.ok(encrypted instanceof Uint8Array);
+    assert.ok(encrypted.length >= 53);
 
-    const unpacked = secureMyEnv.unpack(packed, "api-passphrase");
-    assert.equal(unpacked, sample);
-    assert.throws(() => secureMyEnv.unpack(packed, "wrong-pass"), /decryption failed/i);
+    const decrypted = secureMyEnv.pull(encrypted, "api-passphrase");
+    assert.equal(decrypted, sample);
+    assert.throws(() => secureMyEnv.pull(encrypted, "wrong-pass"), /decryption failed/i);
   });
 
   it("computes diffEnv, applies mergeEnv strategies, and ensures gitignore rules", () => {
@@ -95,28 +95,28 @@ describe("Programmatic Node API", () => {
     assert.deepEqual(giRepeat.added_rules, []);
   });
 
-  it("supports packFile and unpackFile helpers", () => {
+  it("supports pushFile and pullFile helpers (plus packFile/unpackFile aliases)", () => {
     const dir = makeTempDir("file_api");
     const envPath = path.join(dir, ".env");
     const encPath = path.join(dir, ".env.enc");
     fs.writeFileSync(envPath, "A=1\nB=2\n", "utf8");
 
-    const packRes = secureMyEnv.packFile({
+    const pushRes = secureMyEnv.pushFile({
       inputPath: envPath,
       outputPath: encPath,
       passphrase: "file-api-pw",
     });
-    assert.equal(packRes.keyCount, 2);
+    assert.equal(pushRes.keyCount, 2);
     assert.ok(fs.existsSync(encPath));
-    assert.equal(packRes.gitignore.changed, true);
+    assert.equal(pushRes.gitignore.changed, true);
 
     fs.rmSync(envPath);
-    const unpackRes = secureMyEnv.unpackFile({
+    const pullRes = secureMyEnv.pullFile({
       inputPath: encPath,
       outputPath: envPath,
       passphrase: "file-api-pw",
     });
-    assert.equal(unpackRes.action, "created");
+    assert.equal(pullRes.action, "created");
     assert.equal(fs.readFileSync(envPath, "utf8"), "A=1\nB=2\n");
   });
 });
@@ -129,18 +129,18 @@ describe("Node CLI bin/secure-my-env.js", () => {
 
     const help = runNodeCli(pkgRoot, ["--help"]);
     assert.equal(help.status, 0);
-    assert.match(help.stdout, /pack/);
-    assert.match(help.stdout, /unpack/);
+    assert.match(help.stdout, /push/);
+    assert.match(help.stdout, /pull/);
   });
 
-  it("auto-reads .env, packs .env.enc, updates .gitignore, and unpacks cleanly", () => {
+  it("auto-reads .env, pushes .env.enc, updates .gitignore, and pulls cleanly", () => {
     const srcDir = makeTempDir("cli_src");
     const dstDir = makeTempDir("cli_dst");
     const content = "# App env\nPORT=8080\nSECRET=\"quoted # hash\"\n";
     fs.writeFileSync(path.join(srcDir, ".env"), content, "utf8");
 
-    const packRes = runNodeCli(srcDir, ["pack", "--password", "cli-pw"]);
-    assert.equal(packRes.status, 0, packRes.stderr);
+    const pushRes = runNodeCli(srcDir, ["push", "--password", "cli-pw"]);
+    assert.equal(pushRes.status, 0, pushRes.stderr);
     assert.ok(fs.existsSync(path.join(srcDir, ".env.enc")));
 
     const gi = fs.readFileSync(path.join(srcDir, ".gitignore"), "utf8");
@@ -148,33 +148,33 @@ describe("Node CLI bin/secure-my-env.js", () => {
     assert.match(gi, /^!\.env\.enc$/m);
 
     fs.copyFileSync(path.join(srcDir, ".env.enc"), path.join(dstDir, ".env.enc"));
-    const unpackRes = runNodeCli(dstDir, ["unpack", "--password", "cli-pw"]);
-    assert.equal(unpackRes.status, 0, unpackRes.stderr);
+    const pullRes = runNodeCli(dstDir, ["pull", "--password", "cli-pw"]);
+    assert.equal(pullRes.status, 0, pullRes.stderr);
     assert.equal(fs.readFileSync(path.join(dstDir, ".env"), "utf8"), content);
     assert.ok(fs.existsSync(path.join(dstDir, ".gitignore")));
   });
 
-  it("packs inline paste without local .env and supports piped interactive paste", () => {
+  it("pushes inline paste without local .env and supports piped interactive paste", () => {
     const dir = makeTempDir("cli_paste");
-    const inlinePack = runNodeCli(dir, ["pack", "A=1\\nB=2", "--password", "paste-pw"]);
-    assert.equal(inlinePack.status, 0, inlinePack.stderr);
+    const inlinePush = runNodeCli(dir, ["push", "A=1\\nB=2", "--password", "paste-pw"]);
+    assert.equal(inlinePush.status, 0, inlinePush.stderr);
     assert.ok(fs.existsSync(path.join(dir, ".env.enc")));
     assert.ok(!fs.existsSync(path.join(dir, ".env")));
 
-    const unpacked = runNodeCli(dir, ["unpack", "--password", "paste-pw"]);
-    assert.equal(unpacked.status, 0, unpacked.stderr);
+    const pulled = runNodeCli(dir, ["pull", "--password", "paste-pw"]);
+    assert.equal(pulled.status, 0, pulled.stderr);
     assert.equal(fs.readFileSync(path.join(dir, ".env"), "utf8"), "A=1\nB=2");
 
     // Interactive piped fallback when .env is absent
     const interactiveDir = makeTempDir("cli_interactive");
-    const interactivePack = runNodeCli(interactiveDir, ["pack"], {
+    const interactivePush = runNodeCli(interactiveDir, ["push"], {
       input: "y\nHOST=localhost\nPORT=5173\nEND\npiped-pw\npiped-pw\n",
     });
-    assert.equal(interactivePack.status, 0, interactivePack.stderr);
-    assert.match(interactivePack.stdout, /Tip: Use a strong passphrase/);
+    assert.equal(interactivePush.status, 0, interactivePush.stderr);
+    assert.match(interactivePush.stdout, /Tip: Use a strong passphrase/);
 
-    const verifyUnpack = runNodeCli(interactiveDir, ["unpack", "--password", "piped-pw"]);
-    assert.equal(verifyUnpack.status, 0, verifyUnpack.stderr);
+    const verifyPull = runNodeCli(interactiveDir, ["pull", "--password", "piped-pw"]);
+    assert.equal(verifyPull.status, 0, verifyPull.stderr);
     assert.equal(
       fs.readFileSync(path.join(interactiveDir, ".env"), "utf8"),
       "HOST=localhost\nPORT=5173"
@@ -183,20 +183,20 @@ describe("Node CLI bin/secure-my-env.js", () => {
 
   it("handles merge, overwrite, skip, --password-env, and wrong passphrase safely", () => {
     const dir = makeTempDir("cli_strategies");
-    const incoming = "PORT=3000\nSAME=ok\nADDED=from_pack\n";
+    const incoming = "PORT=3000\nSAME=ok\nADDED=from_push\n";
     const localInitial = "# Keep local comment\nPORT=9000\nSAME=ok\nLOCAL_VAR=yes\n";
     fs.writeFileSync(path.join(dir, ".env"), incoming, "utf8");
 
-    const packRes = runNodeCli(dir, ["pack", "--password-env", "NODE_SECURE_MY_ENV_PW"], {
+    const pushRes = runNodeCli(dir, ["push", "--password-env", "NODE_SECURE_MY_ENV_PW"], {
       env: { NODE_SECURE_MY_ENV_PW: "env-secret-pw" },
     });
-    assert.equal(packRes.status, 0, packRes.stderr);
+    assert.equal(pushRes.status, 0, pushRes.stderr);
 
     fs.writeFileSync(path.join(dir, ".env"), localInitial, "utf8");
 
     // Wrong passphrase must fail non-zero and leave local .env untouched
     const badRes = runNodeCli(dir, [
-      "unpack",
+      "pull",
       "--strategy",
       "overwrite",
       "--password",
@@ -207,7 +207,7 @@ describe("Node CLI bin/secure-my-env.js", () => {
 
     // Skip keeps local .env byte-for-byte
     const skipRes = runNodeCli(dir, [
-      "unpack",
+      "pull",
       "--strategy",
       "skip",
       "--password-env",
@@ -220,7 +220,7 @@ describe("Node CLI bin/secure-my-env.js", () => {
 
     // Merge preserves comments/local values and adds ADDED
     const mergeRes = runNodeCli(dir, [
-      "unpack",
+      "pull",
       "--strategy",
       "merge",
       "--password",
@@ -229,12 +229,12 @@ describe("Node CLI bin/secure-my-env.js", () => {
     assert.equal(mergeRes.status, 0, mergeRes.stderr);
     assert.equal(
       fs.readFileSync(path.join(dir, ".env"), "utf8"),
-      "# Keep local comment\nPORT=9000\nSAME=ok\nLOCAL_VAR=yes\nADDED=from_pack\n"
+      "# Keep local comment\nPORT=9000\nSAME=ok\nLOCAL_VAR=yes\nADDED=from_push\n"
     );
 
     // Overwrite replaces local .env completely
     const overwriteRes = runNodeCli(dir, [
-      "unpack",
+      "pull",
       "--strategy",
       "overwrite",
       "--password",
@@ -251,53 +251,53 @@ describe("Cross-Compatibility (Rust CLI <-> Node WASM)", () => {
     const passphrase = "cross-platform-secret-🔐";
     const envPayload = "# Cross-compat test\nPORT=4000\nSECRET=\"multi\\nline # value\"\nUNICODE=বাংলা\n";
 
-    // Direction 1: Pack with Rust CLI -> Unpack with Node WASM CLI
+    // Direction 1: Push with Rust CLI -> Pull with Node WASM CLI
     const rustToNodeDir = makeTempDir("rust_to_node");
-    const rustPackSrc = path.join(rustToNodeDir, "rust_src");
-    const nodeUnpackDst = path.join(rustToNodeDir, "node_dst");
-    fs.mkdirSync(rustPackSrc, { recursive: true });
-    fs.mkdirSync(nodeUnpackDst, { recursive: true });
-    fs.writeFileSync(path.join(rustPackSrc, ".env"), envPayload, "utf8");
+    const rustPushSrc = path.join(rustToNodeDir, "rust_src");
+    const nodePullDst = path.join(rustToNodeDir, "node_dst");
+    fs.mkdirSync(rustPushSrc, { recursive: true });
+    fs.mkdirSync(nodePullDst, { recursive: true });
+    fs.writeFileSync(path.join(rustPushSrc, ".env"), envPayload, "utf8");
 
-    const rustPack = spawnSync(rustBin, ["pack", "--password", passphrase], {
-      cwd: rustPackSrc,
+    const rustPush = spawnSync(rustBin, ["push", "--password", passphrase], {
+      cwd: rustPushSrc,
       encoding: "utf8",
     });
-    assert.equal(rustPack.status, 0, rustPack.stderr);
+    assert.equal(rustPush.status, 0, rustPush.stderr);
 
     fs.copyFileSync(
-      path.join(rustPackSrc, ".env.enc"),
-      path.join(nodeUnpackDst, ".env.enc")
+      path.join(rustPushSrc, ".env.enc"),
+      path.join(nodePullDst, ".env.enc")
     );
-    const nodeUnpack = runNodeCli(nodeUnpackDst, ["unpack", "--password", passphrase]);
-    assert.equal(nodeUnpack.status, 0, nodeUnpack.stderr);
+    const nodePull = runNodeCli(nodePullDst, ["pull", "--password", passphrase]);
+    assert.equal(nodePull.status, 0, nodePull.stderr);
     assert.deepEqual(
-      fs.readFileSync(path.join(nodeUnpackDst, ".env")),
+      fs.readFileSync(path.join(nodePullDst, ".env")),
       Buffer.from(envPayload, "utf8")
     );
 
-    // Direction 2: Pack with Node WASM CLI -> Unpack with Rust CLI
+    // Direction 2: Push with Node WASM CLI -> Pull with Rust CLI
     const nodeToRustDir = makeTempDir("node_to_rust");
-    const nodePackSrc = path.join(nodeToRustDir, "node_src");
-    const rustUnpackDst = path.join(nodeToRustDir, "rust_dst");
-    fs.mkdirSync(nodePackSrc, { recursive: true });
-    fs.mkdirSync(rustUnpackDst, { recursive: true });
-    fs.writeFileSync(path.join(nodePackSrc, ".env"), envPayload, "utf8");
+    const nodePushSrc = path.join(nodeToRustDir, "node_src");
+    const rustPullDst = path.join(nodeToRustDir, "rust_dst");
+    fs.mkdirSync(nodePushSrc, { recursive: true });
+    fs.mkdirSync(rustPullDst, { recursive: true });
+    fs.writeFileSync(path.join(nodePushSrc, ".env"), envPayload, "utf8");
 
-    const nodePack = runNodeCli(nodePackSrc, ["pack", "--password", passphrase]);
-    assert.equal(nodePack.status, 0, nodePack.stderr);
+    const nodePush = runNodeCli(nodePushSrc, ["pack", "--password", passphrase]);
+    assert.equal(nodePush.status, 0, nodePush.stderr);
 
     fs.copyFileSync(
-      path.join(nodePackSrc, ".env.enc"),
-      path.join(rustUnpackDst, ".env.enc")
+      path.join(nodePushSrc, ".env.enc"),
+      path.join(rustPullDst, ".env.enc")
     );
-    const rustUnpack = spawnSync(rustBin, ["unpack", "--password", passphrase], {
-      cwd: rustUnpackDst,
+    const rustPull = spawnSync(rustBin, ["unpack", "--password", passphrase], {
+      cwd: rustPullDst,
       encoding: "utf8",
     });
-    assert.equal(rustUnpack.status, 0, rustUnpack.stderr);
+    assert.equal(rustPull.status, 0, rustPull.stderr);
     assert.deepEqual(
-      fs.readFileSync(path.join(rustUnpackDst, ".env")),
+      fs.readFileSync(path.join(rustPullDst, ".env")),
       Buffer.from(envPayload, "utf8")
     );
   });

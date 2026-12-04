@@ -17,14 +17,24 @@ def normalize_pasted(text: str) -> str:
     return _native.normalize_pasted(text)
 
 
-def pack(plaintext: str, passphrase: str) -> bytes:
+def push(plaintext: str, passphrase: str) -> bytes:
     """Encrypt UTF-8 `.env` text into a `.env.enc` v1 binary payload."""
-    return _native.pack_env(plaintext, passphrase)
+    return _native.push_env(plaintext, passphrase)
+
+
+def pull(data: bytes, passphrase: str) -> str:
+    """Decrypt a `.env.enc` binary payload into UTF-8 `.env` text."""
+    return _native.pull_env(bytes(data), passphrase)
+
+
+def pack(plaintext: str, passphrase: str) -> bytes:
+    """Alias for `push`: encrypt UTF-8 `.env` text into a `.env.enc` v1 binary payload."""
+    return push(plaintext, passphrase)
 
 
 def unpack(data: bytes, passphrase: str) -> str:
-    """Decrypt a `.env.enc` binary payload into UTF-8 `.env` text."""
-    return _native.unpack_env(bytes(data), passphrase)
+    """Alias for `pull`: decrypt a `.env.enc` binary payload into UTF-8 `.env` text."""
+    return pull(data, passphrase)
 
 
 def diff_env(local: str, incoming: str) -> dict[str, Any]:
@@ -63,7 +73,7 @@ def apply_gitignore_guard(target_file_path: str | Path) -> dict[str, Any]:
     }
 
 
-def pack_file(
+def push_file(
     input_path: str | Path = ".env",
     output_path: str | Path = ".env.enc",
     *,
@@ -85,7 +95,7 @@ def pack_file(
         content = in_path.read_bytes().decode("utf-8")
 
     key_count = count_keys(content)
-    encrypted = pack(content, passphrase)
+    encrypted = push(content, passphrase)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_bytes(encrypted)
 
@@ -98,7 +108,7 @@ def pack_file(
     }
 
 
-def unpack_file(
+def pull_file(
     input_path: str | Path = ".env.enc",
     output_path: str | Path = ".env",
     *,
@@ -112,11 +122,11 @@ def unpack_file(
 
     if not in_path.exists():
         raise FileNotFoundError(
-            f"encrypted file '{in_path}' not found (run `secure-my-env pack` first)"
+            f"encrypted file '{in_path}' not found (run `secure-my-env push` first)"
         )
 
     encrypted = in_path.read_bytes()
-    incoming = unpack(encrypted, passphrase)
+    incoming = pull(encrypted, passphrase)
 
     diff = None
     if out_path.exists():
@@ -152,6 +162,42 @@ def unpack_file(
     }
 
 
+def pack_file(
+    input_path: str | Path = ".env",
+    output_path: str | Path = ".env.enc",
+    *,
+    pasted: str | None = None,
+    passphrase: str,
+    update_gitignore: bool = True,
+) -> dict[str, Any]:
+    """Alias for `push_file`."""
+    return push_file(
+        input_path,
+        output_path,
+        pasted=pasted,
+        passphrase=passphrase,
+        update_gitignore=update_gitignore,
+    )
+
+
+def unpack_file(
+    input_path: str | Path = ".env.enc",
+    output_path: str | Path = ".env",
+    *,
+    passphrase: str,
+    strategy: str | None = None,
+    update_gitignore: bool = True,
+) -> dict[str, Any]:
+    """Alias for `pull_file`."""
+    return pull_file(
+        input_path,
+        output_path,
+        passphrase=passphrase,
+        strategy=strategy,
+        update_gitignore=update_gitignore,
+    )
+
+
 __all__ = [
     "PASSPHRASE_TIP",
     "VERSION",
@@ -164,6 +210,10 @@ __all__ = [
     "normalize_pasted",
     "pack",
     "pack_file",
+    "pull",
+    "pull_file",
+    "push",
+    "push_file",
     "unpack",
     "unpack_file",
 ]

@@ -100,19 +100,19 @@ describe("VS Code workspaceService & coreBridge", () => {
     assert.equal(withEnv.hasEnvEnc, false);
     assert.equal(withEnv.gitignoreProtected, false);
 
-    ext.packFromFile(dir, "status-pass");
-    const afterPack = ext.getWorkspaceStatus(dir);
-    assert.equal(afterPack.hasEnv, true);
-    assert.equal(afterPack.hasEnvEnc, true);
-    assert.ok(afterPack.envEncBytes >= 53);
-    assert.equal(afterPack.gitignoreProtected, true);
+    ext.pushFromFile(dir, "status-pass");
+    const afterPush = ext.getWorkspaceStatus(dir);
+    assert.equal(afterPush.hasEnv, true);
+    assert.equal(afterPush.hasEnvEnc, true);
+    assert.ok(afterPush.envEncBytes >= 53);
+    assert.equal(afterPush.gitignoreProtected, true);
   });
 
-  it("packFromFile encrypts .env -> .env.enc and protects .gitignore", () => {
-    const dir = makeTempDir("pack_file");
+  it("pushFromFile encrypts .env -> .env.enc and protects .gitignore", () => {
+    const dir = makeTempDir("push_file");
     fs.writeFileSync(path.join(dir, ".env"), "# Header\nDB_URL=postgres://localhost/app\n", "utf8");
 
-    const res = ext.packFromFile(dir, "pack-file-pass");
+    const res = ext.pushFromFile(dir, "push-file-pass");
     assert.equal(res.keyCount, 1);
     assert.ok(res.bytesWritten >= 53);
     assert.equal(res.gitignoreChanged, true);
@@ -122,35 +122,35 @@ describe("VS Code workspaceService & coreBridge", () => {
     assert.match(gi, /^!\.env\.enc$/m);
   });
 
-  it("packFromPaste encrypts pasted text without an existing .env file", () => {
-    const dir = makeTempDir("pack_paste");
+  it("pushFromPaste encrypts pasted text without an existing .env file", () => {
+    const dir = makeTempDir("push_paste");
     assert.equal(fs.existsSync(path.join(dir, ".env")), false);
 
-    const res = ext.packFromPaste(dir, "PORT=8080\\nTOKEN=\"hello\\nworld\"", "paste-pw");
+    const res = ext.pushFromPaste(dir, "PORT=8080\\nTOKEN=\"hello\\nworld\"", "paste-pw");
     assert.equal(res.keyCount, 2);
     assert.ok(fs.existsSync(path.join(dir, ".env.enc")));
     assert.equal(fs.existsSync(path.join(dir, ".env")), false);
 
-    const preview = ext.previewUnpack(dir, "paste-pw");
+    const preview = ext.previewPull(dir, "paste-pw");
     assert.equal(preview.decrypted, "PORT=8080\nTOKEN=\"hello\\nworld\"");
     assert.equal(preview.hasLocalEnv, false);
   });
 
-  it("previewUnpack and applyUnpack handle diff counts, strategies, and wrong passphrase safely", () => {
-    const dir = makeTempDir("unpack_strategies");
+  it("previewPull and applyPull handle diff counts, strategies, and wrong passphrase safely", () => {
+    const dir = makeTempDir("pull_strategies");
     const incoming = "PORT=3000\nSAME=ok\nNEW_ONE=fresh\n";
     const localInitial = "# Keep comment\nPORT=9000\nSAME=ok\nLOCAL_ONLY=1\n";
 
     fs.writeFileSync(path.join(dir, ".env"), incoming, "utf8");
-    ext.packFromFile(dir, "secret-123");
+    ext.pushFromFile(dir, "secret-123");
 
     fs.writeFileSync(path.join(dir, ".env"), localInitial, "utf8");
 
     // Wrong passphrase must throw without modifying .env
-    assert.throws(() => ext.previewUnpack(dir, "wrong-pw"), /decryption failed/i);
+    assert.throws(() => ext.previewPull(dir, "wrong-pw"), /decryption failed/i);
     assert.equal(fs.readFileSync(path.join(dir, ".env"), "utf8"), localInitial);
 
-    const preview = ext.previewUnpack(dir, "secret-123");
+    const preview = ext.previewPull(dir, "secret-123");
     assert.equal(preview.hasLocalEnv, true);
     assert.equal(preview.keyCount, 3);
     assert.deepEqual(preview.diff?.added, ["NEW_ONE"]);
@@ -159,12 +159,12 @@ describe("VS Code workspaceService & coreBridge", () => {
     assert.equal(preview.diff?.conflicting[0].key, "PORT");
 
     // Skip preserves local .env
-    const skipRes = ext.applyUnpack(dir, preview.decrypted, "skip");
+    const skipRes = ext.applyPull(dir, preview.decrypted, "skip");
     assert.equal(skipRes.applied, false);
     assert.equal(fs.readFileSync(path.join(dir, ".env"), "utf8"), localInitial);
 
     // Merge keeps local values/comments and appends NEW_ONE
-    const mergeRes = ext.applyUnpack(dir, preview.decrypted, "merge");
+    const mergeRes = ext.applyPull(dir, preview.decrypted, "merge");
     assert.equal(mergeRes.applied, true);
     assert.equal(
       fs.readFileSync(path.join(dir, ".env"), "utf8"),
@@ -172,7 +172,7 @@ describe("VS Code workspaceService & coreBridge", () => {
     );
 
     // Overwrite replaces local .env completely
-    const overwriteRes = ext.applyUnpack(dir, preview.decrypted, "overwrite");
+    const overwriteRes = ext.applyPull(dir, preview.decrypted, "overwrite");
     assert.equal(overwriteRes.applied, true);
     assert.equal(fs.readFileSync(path.join(dir, ".env"), "utf8"), incoming);
   });
@@ -182,14 +182,14 @@ describe("VS Code workspaceService & coreBridge", () => {
     const sample = "# Shared\nHOST=0.0.0.0\nSECRET=\"বাংলা 🔐\"\n";
     fs.writeFileSync(path.join(dir, ".env"), sample, "utf8");
 
-    ext.packFromFile(dir, "shared-pass");
+    ext.pushFromFile(dir, "shared-pass");
     const encBytes = fs.readFileSync(path.join(dir, ".env.enc"));
-    const unpackedByNode = nodePkg.unpack(encBytes, "shared-pass");
-    assert.equal(unpackedByNode, sample);
+    const pulledByNode = nodePkg.pull(encBytes, "shared-pass");
+    assert.equal(pulledByNode, sample);
 
-    const packedByNode = nodePkg.pack(sample, "shared-pass-2");
-    fs.writeFileSync(path.join(dir, ".env.enc"), packedByNode);
-    const previewByVsCode = ext.previewUnpack(dir, "shared-pass-2");
+    const pushedByNode = nodePkg.push(sample, "shared-pass-2");
+    fs.writeFileSync(path.join(dir, ".env.enc"), pushedByNode);
+    const previewByVsCode = ext.previewPull(dir, "shared-pass-2");
     assert.equal(previewByVsCode.decrypted, sample);
   });
 });
@@ -222,7 +222,7 @@ describe("Sidebar Webview HTML & Extension Activation", () => {
     assert.ok(html.includes("&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt; &amp; &#39;safe&#39;"));
     assert.ok(html.includes("&lt;img src=x onerror=&quot;evil()&quot;&gt; &amp; fail"));
     assert.ok(html.includes("Found &bull; 4 keys"));
-    assert.ok(html.includes('id="unpackBtn" class="btn-secondary" type="button" disabled'));
+    assert.ok(html.includes('id="pullBtn" class="btn-secondary" type="button" disabled'));
   });
 
   it("activate registers sidebar webview provider with retainContextWhenHidden: false and all 4 commands", () => {
@@ -237,9 +237,9 @@ describe("Sidebar Webview HTML & Extension Activation", () => {
 
     const commandIds = registeredCommands.map((c) => c.id);
     assert.deepEqual(commandIds, [
-      "secure-my-env.pack",
-      "secure-my-env.packPaste",
-      "secure-my-env.unpack",
+      "secure-my-env.push",
+      "secure-my-env.pushPaste",
+      "secure-my-env.pull",
       "secure-my-env.quickMenu",
     ]);
   });

@@ -2,7 +2,8 @@
 
 use secure_my_env_core::{
     EnvDiff, MergeStrategy, PASSPHRASE_TIP, VERSION, diff_env as core_diff_env,
-    ensure_gitignore_rules, merge_env as core_merge_env, normalize_pasted_env, pack, unpack,
+    ensure_gitignore_rules, merge_env as core_merge_env, normalize_pasted_env, pack, pull, push,
+    unpack,
 };
 use pyo3::{
     exceptions::PyValueError,
@@ -54,6 +55,20 @@ fn normalize_pasted(text: &str) -> String {
 }
 
 #[pyfunction]
+fn push_env(py: Python<'_>, plaintext: &str, passphrase: &str) -> PyResult<Py<PyBytes>> {
+    let encrypted =
+        push(plaintext, passphrase).map_err(|err| PyValueError::new_err(err.to_string()))?;
+    Ok(PyBytes::new(py, &encrypted).unbind())
+}
+
+#[pyfunction]
+fn pull_env(data: &[u8], passphrase: &str) -> PyResult<String> {
+    let decrypted =
+        pull(data, passphrase).map_err(|err| PyValueError::new_err(err.to_string()))?;
+    Ok(decrypted.to_string())
+}
+
+#[pyfunction]
 fn pack_env(py: Python<'_>, plaintext: &str, passphrase: &str) -> PyResult<Py<PyBytes>> {
     let encrypted =
         pack(plaintext, passphrase).map_err(|err| PyValueError::new_err(err.to_string()))?;
@@ -100,6 +115,8 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(version, m)?)?;
     m.add_function(wrap_pyfunction!(passphrase_tip, m)?)?;
     m.add_function(wrap_pyfunction!(normalize_pasted, m)?)?;
+    m.add_function(wrap_pyfunction!(push_env, m)?)?;
+    m.add_function(wrap_pyfunction!(pull_env, m)?)?;
     m.add_function(wrap_pyfunction!(pack_env, m)?)?;
     m.add_function(wrap_pyfunction!(unpack_env, m)?)?;
     m.add_function(wrap_pyfunction!(diff_env, m)?)?;

@@ -9,25 +9,25 @@ Encrypt local `.env` files into GitHub-safe `.env.enc` bundles with `Argon2id` +
 ```bash
 # Install globally or run via npx
 npm i -g secure-my-env
-npx secure-my-env pack
+npx secure-my-env push
 
-# Pack local .env -> .env.enc (auto-protects .gitignore)
-secure-my-env pack
+# Push local .env -> .env.enc (auto-protects .gitignore)
+secure-my-env push
 
-# Pack directly from pasted variables without a .env file
-secure-my-env pack "PORT=3000\nAPI_KEY=secret"
+# Push directly from pasted variables without a .env file
+secure-my-env push "PORT=3000\nAPI_KEY=secret"
 
-# Decrypt .env.enc -> .env with interactive Merge / Overwrite / Skip
-secure-my-env unpack
+# Pull .env.enc -> .env with interactive Merge / Overwrite / Skip
+secure-my-env pull
 ```
 
 ## Programmatic API
 
 ```js
-const { pack, unpack, diffEnv, mergeEnv, ensureGitignore } = require("secure-my-env");
+const { push, pull, diffEnv, mergeEnv, ensureGitignore } = require("secure-my-env");
 
-const encrypted = pack("PORT=3000\nAPI_KEY=secret\n", "my-passphrase");
-const plaintext = unpack(encrypted, "my-passphrase");
+const encrypted = push("PORT=3000\nAPI_KEY=secret\n", "my-passphrase");
+const plaintext = pull(encrypted, "my-passphrase");
 ```
 
 Full documentation and multi-platform tools: https://github.com/inbox-hasibur/secure-my-env

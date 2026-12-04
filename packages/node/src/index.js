@@ -19,7 +19,7 @@ function loadWasm() {
 
 const wasm = loadWasm();
 
-/** User-facing reminder displayed before creating a passphrase during `pack`. */
+/** User-facing reminder displayed before creating a passphrase during `push`. */
 const PASSPHRASE_TIP = wasm.passphrase_tip();
 
 /** Returns the `secure-my-env` core version string. */
@@ -33,14 +33,24 @@ function normalizePasted(input) {
 }
 
 /** Encrypts `.env` plaintext into a `.env.enc` v1 `Uint8Array`. */
-function pack(plaintext, passphrase) {
-  return wasm.pack_env(String(plaintext ?? ""), String(passphrase ?? ""));
+function push(plaintext, passphrase) {
+  return wasm.push_env(String(plaintext ?? ""), String(passphrase ?? ""));
 }
 
 /** Decrypts `.env.enc` bytes back into UTF-8 `.env` text. */
-function unpack(bytes, passphrase) {
+function pull(bytes, passphrase) {
   const input = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-  return wasm.unpack_env(input, String(passphrase ?? ""));
+  return wasm.pull_env(input, String(passphrase ?? ""));
+}
+
+/** Alias for `push`: encrypts `.env` plaintext into a `.env.enc` v1 `Uint8Array`. */
+function pack(plaintext, passphrase) {
+  return push(plaintext, passphrase);
+}
+
+/** Alias for `pull`: decrypts `.env.enc` bytes back into UTF-8 `.env` text. */
+function unpack(bytes, passphrase) {
+  return pull(bytes, passphrase);
 }
 
 /** Computes key-level differences between `local` and `incoming` `.env` strings. */
@@ -91,7 +101,7 @@ function writeFileEnsuringParent(filePath, data) {
 /**
  * Encrypts `.env` file content (or inline `pasted` text) to `outputPath` (`.env.enc`).
  */
-function packFile(options = {}) {
+function pushFile(options = {}) {
   const {
     inputPath = ".env",
     outputPath = ".env.enc",
@@ -114,7 +124,7 @@ function packFile(options = {}) {
   }
 
   const keyCount = countKeys(content);
-  const encrypted = pack(content, passphrase);
+  const encrypted = push(content, passphrase);
   writeFileEnsuringParent(outputPath, encrypted);
 
   const gitignore = updateGitignore ? applyGitignoreGuard(outputPath) : null;
@@ -129,7 +139,7 @@ function packFile(options = {}) {
 /**
  * Decrypts `inputPath` (`.env.enc`) and writes or merges into `outputPath` (`.env`).
  */
-function unpackFile(options = {}) {
+function pullFile(options = {}) {
   const {
     inputPath = ".env.enc",
     outputPath = ".env",
@@ -139,11 +149,11 @@ function unpackFile(options = {}) {
   } = options;
 
   if (!fs.existsSync(inputPath)) {
-    throw new Error(`encrypted file '${inputPath}' not found (run secure-my-env pack first)`);
+    throw new Error(`encrypted file '${inputPath}' not found (run secure-my-env push first)`);
   }
 
   const encrypted = fs.readFileSync(inputPath);
-  const incoming = unpack(encrypted, passphrase);
+  const incoming = pull(encrypted, passphrase);
 
   let action;
   let applied = true;
@@ -181,10 +191,22 @@ function unpackFile(options = {}) {
   };
 }
 
+/** Legacy alias for `pushFile`. */
+function packFile(options = {}) {
+  return pushFile(options);
+}
+
+/** Legacy alias for `pullFile`. */
+function unpackFile(options = {}) {
+  return pullFile(options);
+}
+
 module.exports = {
   PASSPHRASE_TIP,
   version,
   normalizePasted,
+  push,
+  pull,
   pack,
   unpack,
   diffEnv,
@@ -192,6 +214,8 @@ module.exports = {
   ensureGitignore,
   countKeys,
   applyGitignoreGuard,
+  pushFile,
+  pullFile,
   packFile,
   unpackFile,
 };

@@ -30,6 +30,8 @@ interface RawWasmModule {
   version(): string;
   passphrase_tip(): string;
   normalize_pasted(input: string): string;
+  push_env(plaintext: string, passphrase: string): Uint8Array;
+  pull_env(data: Uint8Array, passphrase: string): string;
   pack_env(plaintext: string, passphrase: string): Uint8Array;
   unpack_env(data: Uint8Array, passphrase: string): string;
   diff_env_json(local: string, incoming: string): string;
@@ -56,7 +58,7 @@ function loadWasm(): RawWasmModule {
 
 const wasm = loadWasm();
 
-/** User-facing reminder displayed before setting a passphrase during `pack`. */
+/** User-facing reminder displayed before setting a passphrase during `push`. */
 export const PASSPHRASE_TIP: string = wasm.passphrase_tip();
 
 /** Returns the `secure-my-env` core version string. */
@@ -70,13 +72,23 @@ export function normalizePasted(input: string): string {
 }
 
 /** Encrypts plaintext `.env` content into a `.env.enc` v1 byte buffer. */
-export function pack(plaintext: string, passphrase: string): Uint8Array {
-  return wasm.pack_env(plaintext, passphrase);
+export function push(plaintext: string, passphrase: string): Uint8Array {
+  return wasm.push_env(plaintext, passphrase);
 }
 
 /** Decrypts `.env.enc` bytes back into UTF-8 `.env` text. */
+export function pull(bytes: Uint8Array, passphrase: string): string {
+  return wasm.pull_env(bytes, passphrase);
+}
+
+/** Alias for `push`: encrypts plaintext `.env` content into a `.env.enc` v1 byte buffer. */
+export function pack(plaintext: string, passphrase: string): Uint8Array {
+  return push(plaintext, passphrase);
+}
+
+/** Alias for `pull`: decrypts `.env.enc` bytes back into UTF-8 `.env` text. */
 export function unpack(bytes: Uint8Array, passphrase: string): string {
-  return wasm.unpack_env(bytes, passphrase);
+  return pull(bytes, passphrase);
 }
 
 /** Computes key-level differences between `local` and `incoming` `.env` strings. */

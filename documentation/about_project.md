@@ -34,10 +34,10 @@
 | Component | Path | Role |
 | :--- | :--- | :--- |
 | **Core Engine** | `crates/secure-my-env-core` | Argon2id key derivation, AES-256-GCM encryption/decryption, `.env` parser/serializer, key-level diff & merge engine, `.gitignore` safety guard |
-| **Native CLI** | `crates/secure-my-env-cli` | Standalone `secure-my-env` binary (`secure-my-env pack`, `secure-my-env pack "<pasted>"`, `secure-my-env unpack`) with interactive prompts and masked passphrase entry |
+| **Native CLI** | `crates/secure-my-env-cli` | Standalone `secure-my-env` binary (`secure-my-env push`, `secure-my-env push "<pasted>"`, `secure-my-env pull`, plus `pack`/`unpack` aliases) with interactive prompts and masked passphrase entry |
 | **WASM Bridge** | `crates/secure-my-env-wasm` | Thin `wasm-bindgen` wrapper exposing `secure-my-env-core` functions to JavaScript/TypeScript (`cdylib` + `rlib`) |
-| **Node.js / NPM** | `packages/node` | Cross-platform `secure-my-env` NPM CLI (`npx secure-my-env`, `npm i -g secure-my-env`) powered by the compiled WASM module |
-| **VS Code Extension** | `packages/vscode` | `SecureMyEnv` (`incodebd.secure-my-env`) — 1-click `[🔒 Pack Env]` and `[🔓 Unpack Env]` commands, conflict resolution quick-picks, and paste fallback UI backed by `secure-my-env-wasm` |
+| **Node.js / NPM** | `packages/node` | Cross-platform `secure-my-env` NPM CLI (`npx secure-my-env push`, `npm i -g secure-my-env`) powered by the compiled WASM module |
+| **VS Code Extension** | `packages/vscode` | `SecureMyEnv` (`incodebd.secure-my-env`) — 1-click **Push** (`secure-my-env.push`) and **Pull** (`secure-my-env.pull`) commands, conflict resolution quick-picks, and paste fallback UI backed by `secure-my-env-wasm` |
 | **Python Package** | `packages/python` | Native Python CLI/library built with Maturin + PyO3 (`pip install secure-my-env`, `import secure_my_env`) |
 
 ---
@@ -81,27 +81,27 @@ Every packed `.env.enc` file uses a compact, deterministic, self-identifying bin
 ## 3. Security Guarantees
 
 - **Memory Wiping (`zeroize`):** Passphrases, derived 256-bit encryption keys, and decrypted plaintext buffers are wrapped with `zeroize` / `Zeroizing` so sensitive material is scrubbed from RAM immediately after encryption or decryption completes or errors out.
-- **No Nonce or Salt Reuse:** Every `secure-my-env pack` invocation generates a brand-new 16-byte salt and 12-byte nonce from the OS CSPRNG (`rand` / `getrandom`). Re-packing identical secrets with the same passphrase produces an entirely different ciphertext.
-- **`.gitignore` Auto-Guard:** Before completing a `pack` or `unpack` workflow, `secure-my-env` inspects the project `.gitignore`. If missing or unprotected, it safely appends rules to ignore `.env` and `.env.*` while explicitly keeping `!.env.enc` and `!.env.example` tracked. Existing user ignore rules are preserved without overwriting.
+- **No Nonce or Salt Reuse:** Every `secure-my-env push` invocation generates a brand-new 16-byte salt and 12-byte nonce from the OS CSPRNG (`rand` / `getrandom`). Re-pushing identical secrets with the same passphrase produces an entirely different ciphertext.
+- **`.gitignore` Auto-Guard:** Before completing a `push` or `pull` workflow, `secure-my-env` inspects the project `.gitignore`. If missing or unprotected, it safely appends rules to ignore `.env` and `.env.*` while explicitly keeping `!.env.enc` and `!.env.example` tracked. Existing user ignore rules are preserved without overwriting.
 - **Zero Cloud & Zero Recovery Backdoor:** All crypto executes 100% locally on the user's machine. No keys, salts, hashes, or secrets leave the workstation.
 
 ---
 
 ## 4. Workflows & UX Behavior
 
-### 4.1 Auto-Read + Copy-Paste Fallback (`pack`)
+### 4.1 Auto-Read + Copy-Paste Fallback (`push`)
 
 1. **Auto-Read Mode (Default):**
-   - When `secure-my-env pack` runs (CLI or VS Code), `secure-my-env` checks for `.env` in the workspace/current directory.
+   - When `secure-my-env push` runs (CLI or VS Code), `secure-my-env` checks for `.env` in the workspace/current directory.
    - If `.env` exists and is non-empty, it reads the file directly, runs the `.gitignore` safety guard, prompts for a passphrase, and writes `.env.enc`.
 2. **Copy-Paste Fallback Mode:**
-   - **CLI:** Users can pass raw `.env` text directly (`secure-my-env pack "PORT=3000\nDATABASE_URL=postgres://..."`), or if `.env` is missing, choose to paste multi-line variables interactively.
-   - **VS Code Extension:** If no `.env` file exists when clicking **`[🔒 Pack Env]`** (or when invoking paste mode), VS Code opens a visual multi-line paste prompt/editor box where developers can paste `.env` content directly.
-   - Pasted input is validated/normalized by the `.env` parser before encryption (and optionally written to local `.env` if desired).
+   - **CLI:** Users can pass raw `.env` text directly (`secure-my-env push "PORT=3000\nDATABASE_URL=postgres://..."`), or if `.env` is missing, choose to paste multi-line variables interactively.
+   - **VS Code Extension:** If no `.env` file exists when clicking **Push .env** (or when invoking paste mode), VS Code opens a visual multi-line paste prompt/drawer where developers can paste `.env` content directly.
+   - Pasted input is validated/normalized by the `.env` parser before encryption.
 
-### 4.2 Interactive Merge Conflict Resolution (`unpack`)
+### 4.2 Interactive Merge Conflict Resolution (`pull`)
 
-When running `secure-my-env unpack`:
+When running `secure-my-env pull` (or legacy alias `unpack`):
 
 1. **No local `.env` exists:** Decrypts `.env.enc` and writes `.env` cleanly after verifying `.gitignore` protection.
 2. **Local `.env` already exists:**
@@ -114,11 +114,11 @@ When running `secure-my-env unpack`:
 
 ### 4.3 Passphrase Reminder UX
 
-Before prompting for a passphrase during `pack`, both the CLI and VS Code extension display a concise reminder:
+Before prompting for a passphrase during `push`, both the CLI and VS Code extension display a concise reminder:
 
 > *Tip: Use a strong passphrase you can reliably remember (or save it in a password manager). `secure-my-env` encrypts 100% locally — lost passphrases cannot be recovered.*
 
-During `pack`, the user is asked to enter and confirm the passphrase (masked input) to prevent accidental typos before creating `.env.enc`.
+During `push`, the user is asked to enter and confirm the passphrase (masked input) to prevent accidental typos before creating `.env.enc`.
 
 ---
 
@@ -139,7 +139,8 @@ secure-my-env/
 ├── LICENSE
 ├── README.md
 ├── assets/
-│   └── preview.svg
+│   ├── logo.svg
+│   └── showcase.svg
 ├── crates/
 │   ├── secure-my-env-cli/
 │   │   ├── Cargo.toml

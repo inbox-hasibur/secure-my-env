@@ -8,8 +8,8 @@ import {
   ensureGitignore,
   mergeEnv,
   normalizePasted,
-  pack,
-  unpack,
+  pull,
+  push,
 } from "./coreBridge";
 
 export interface WorkspaceStatus {
@@ -20,7 +20,7 @@ export interface WorkspaceStatus {
   gitignoreProtected: boolean;
 }
 
-export interface PackResult {
+export interface PushResult {
   keyCount: number;
   bytesWritten: number;
   outputPath: string;
@@ -28,14 +28,18 @@ export interface PackResult {
   addedGitignoreRules: string[];
 }
 
-export interface UnpackPreview {
+export type PackResult = PushResult;
+
+export interface PullPreview {
   decrypted: string;
   keyCount: number;
   hasLocalEnv: boolean;
   diff: EnvDiff | null;
 }
 
-export interface UnpackApplyResult {
+export type UnpackPreview = PullPreview;
+
+export interface PullApplyResult {
   action: MergeStrategy | "created";
   applied: boolean;
   keyCount: number;
@@ -43,6 +47,8 @@ export interface UnpackApplyResult {
   gitignoreChanged: boolean;
   addedGitignoreRules: string[];
 }
+
+export type UnpackApplyResult = PullApplyResult;
 
 function resolvePaths(workspaceDir: string) {
   return {
@@ -72,10 +78,10 @@ function encryptAndWrite(
   plaintext: string,
   passphrase: string,
   updateGitignore: boolean
-): PackResult {
+): PushResult {
   const { encPath, gitignorePath } = resolvePaths(workspaceDir);
   const keyCount = countKeys(plaintext);
-  const encrypted = pack(plaintext, passphrase);
+  const encrypted = push(plaintext, passphrase);
   fs.writeFileSync(encPath, encrypted);
 
   const gi = applyGitignoreGuard(gitignorePath, updateGitignore);
@@ -113,11 +119,11 @@ export function getWorkspaceStatus(workspaceDir: string): WorkspaceStatus {
 }
 
 /** Reads `.env` inside `workspaceDir`, encrypts it into `.env.enc`, and updates `.gitignore`. */
-export function packFromFile(
+export function pushFromFile(
   workspaceDir: string,
   passphrase: string,
   updateGitignore = true
-): PackResult {
+): PushResult {
   const { envPath } = resolvePaths(workspaceDir);
   if (!fs.existsSync(envPath)) {
     throw new Error(`No .env file found in ${workspaceDir}`);
@@ -127,12 +133,12 @@ export function packFromFile(
 }
 
 /** Normalizes pasted `.env` text, encrypts it into `.env.enc`, and updates `.gitignore`. */
-export function packFromPaste(
+export function pushFromPaste(
   workspaceDir: string,
   rawText: string,
   passphrase: string,
   updateGitignore = true
-): PackResult {
+): PushResult {
   const normalized = normalizePasted(rawText);
   if (!normalized) {
     throw new Error("Pasted .env content is empty.");
@@ -144,14 +150,14 @@ export function packFromPaste(
  * Decrypts `.env.enc` in memory and computes key differences against any existing `.env`
  * without modifying files on disk.
  */
-export function previewUnpack(workspaceDir: string, passphrase: string): UnpackPreview {
+export function previewPull(workspaceDir: string, passphrase: string): PullPreview {
   const { envPath, encPath } = resolvePaths(workspaceDir);
   if (!fs.existsSync(encPath)) {
     throw new Error(`No .env.enc file found in ${workspaceDir}`);
   }
 
   const encrypted = fs.readFileSync(encPath);
-  const decrypted = unpack(encrypted, passphrase);
+  const decrypted = pull(encrypted, passphrase);
   const keyCount = countKeys(decrypted);
 
   const hasLocalEnv = fs.existsSync(envPath);
@@ -166,12 +172,12 @@ export function previewUnpack(workspaceDir: string, passphrase: string): UnpackP
 }
 
 /** Writes or merges previously decrypted `.env` content into `.env` and updates `.gitignore`. */
-export function applyUnpack(
+export function applyPull(
   workspaceDir: string,
   decrypted: string,
   strategy: MergeStrategy,
   updateGitignore = true
-): UnpackApplyResult {
+): PullApplyResult {
   const { envPath, gitignorePath } = resolvePaths(workspaceDir);
   const hasLocalEnv = fs.existsSync(envPath);
 
@@ -205,3 +211,8 @@ export function applyUnpack(
     addedGitignoreRules: gi.addedRules,
   };
 }
+
+export const packFromFile = pushFromFile;
+export const packFromPaste = pushFromPaste;
+export const previewUnpack = previewPull;
+export const applyUnpack = applyPull;

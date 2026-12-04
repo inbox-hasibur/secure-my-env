@@ -62,10 +62,17 @@ export interface UnpackFileResult {
   gitignore: GitignoreGuardResult | null;
 }
 
+export type PushFileOptions = PackFileOptions;
+export type PushFileResult = PackFileResult;
+export type PullFileOptions = UnpackFileOptions;
+export type PullFileResult = UnpackFileResult;
+
 export const PASSPHRASE_TIP: string;
 
 export function version(): string;
 export function normalizePasted(input: string): string;
+export function push(plaintext: string, passphrase: string): Uint8Array;
+export function pull(bytes: Uint8Array, passphrase: string): string;
 export function pack(plaintext: string, passphrase: string): Uint8Array;
 export function unpack(bytes: Uint8Array, passphrase: string): string;
 export function diffEnv(local: string, incoming: string): EnvDiff;
@@ -73,5 +80,7 @@ export function mergeEnv(local: string, incoming: string, strategy: MergeStrateg
 export function ensureGitignore(existing?: string | null): GitignoreUpdate;
 export function countKeys(envContent: string): number;
 export function applyGitignoreGuard(targetFilePath: string): GitignoreGuardResult;
+export function pushFile(options: PushFileOptions): PushFileResult;
+export function pullFile(options: PullFileOptions): PullFileResult;
 export function packFile(options: PackFileOptions): PackFileResult;
 export function unpackFile(options: UnpackFileOptions): UnpackFileResult;

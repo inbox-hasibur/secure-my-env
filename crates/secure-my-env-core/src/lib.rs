@@ -18,8 +18,24 @@ pub use zeroize::Zeroizing;
 /// Current crate version of `secure-my-env-core`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// User-facing reminder displayed prior to passphrase creation during `pack`.
+/// User-facing reminder displayed prior to passphrase creation during `push`.
 pub const PASSPHRASE_TIP: &str = "Tip: Use a strong passphrase you can reliably remember (or save it in a password manager). secure-my-env encrypts 100% locally — lost passphrases cannot be recovered.";
+
+/// High-level push facade encrypting `.env` (or single-line pasted input) into `.env.enc`.
+///
+/// # Errors
+/// Propagates [`SecureMyEnvError`] from [`encrypt`].
+pub fn push(raw_env: &str, passphrase: &str) -> Result<Vec<u8>, SecureMyEnvError> {
+    pack(raw_env, passphrase)
+}
+
+/// High-level pull facade decrypting a `.env.enc` byte buffer into a zeroizing UTF-8 string.
+///
+/// # Errors
+/// Propagates [`SecureMyEnvError`] from [`decrypt`].
+pub fn pull(encrypted: &[u8], passphrase: &str) -> Result<Zeroizing<String>, SecureMyEnvError> {
+    unpack(encrypted, passphrase)
+}
 
 /// High-level pack facade normalizing single-line pasted `.env` input (when no raw newlines exist)
 /// before encrypting into a `.env.enc` v1 byte buffer.

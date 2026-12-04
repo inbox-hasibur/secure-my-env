@@ -42,18 +42,18 @@
     },
     "commands": [
       {
-        "command": "secure-my-env.pack",
-        "title": "SecureMyEnv: Pack .env",
+        "command": "secure-my-env.push",
+        "title": "SecureMyEnv: Push .env",
         "icon": "$(lock)"
       },
       {
-        "command": "secure-my-env.packPaste",
-        "title": "SecureMyEnv: Paste & Pack .env",
+        "command": "secure-my-env.pushPaste",
+        "title": "SecureMyEnv: Paste & Push .env",
         "icon": "$(clippy)"
       },
       {
-        "command": "secure-my-env.unpack",
-        "title": "SecureMyEnv: Unpack .env.enc",
+        "command": "secure-my-env.pull",
+        "title": "SecureMyEnv: Pull .env.enc",
         "icon": "$(unlock)"
       },
       {
@@ -64,12 +64,12 @@
     "menus": {
       "explorer/context": [
         {
-          "command": "secure-my-env.pack",
+          "command": "secure-my-env.push",
           "when": "resourceFilename == .env",
           "group": "secure-my-env@1"
         },
         {
-          "command": "secure-my-env.unpack",
+          "command": "secure-my-env.pull",
           "when": "resourceFilename == .env.enc",
           "group": "secure-my-env@2"
         }

@@ -1,4 +1,4 @@
-//! Command handlers for the `secure-my-env` CLI (`pack` and `unpack`).
+//! Command handlers for the `secure-my-env` CLI (`push` and `pull`, plus `pack`/`unpack` aliases).
 
 use std::{
     fs,
@@ -10,12 +10,12 @@ use clap::{Args, ValueEnum};
 use dialoguer::{Confirm, Select};
 use secure_my_env_core::{
     MergeStrategy, PASSPHRASE_TIP, Zeroizing, diff_env, ensure_gitignore_rules, merge_env,
-    normalize_pasted_env, pack, parse_env, unpack,
+    normalize_pasted_env, parse_env, pull, push,
 };
 
-/// Arguments for `secure-my-env pack`.
+/// Arguments for `secure-my-env push`.
 #[derive(Debug, Args)]
-pub struct PackArgs {
+pub struct PushArgs {
     /// Optional inline `.env` content to encrypt directly instead of reading a file.
     #[arg(value_name = "PASTE")]
     pub paste: Option<String>,
@@ -41,7 +41,7 @@ pub struct PackArgs {
     pub no_gitignore: bool,
 }
 
-/// Strategy flag for `secure-my-env unpack`.
+/// Strategy flag for `secure-my-env pull`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
 pub enum CliStrategy {
     /// Replace local `.env` completely with decrypted content.
@@ -62,9 +62,9 @@ impl From<CliStrategy> for MergeStrategy {
     }
 }
 
-/// Arguments for `secure-my-env unpack`.
+/// Arguments for `secure-my-env pull`.
 #[derive(Debug, Args)]
-pub struct UnpackArgs {
+pub struct PullArgs {
     /// Path to the encrypted `.env.enc` input file.
     #[arg(short, long, default_value = ".env.enc", value_name = "PATH")]
     pub input: PathBuf,
@@ -90,13 +90,13 @@ pub struct UnpackArgs {
     pub no_gitignore: bool,
 }
 
-/// Executes `secure-my-env pack`.
+/// Executes `secure-my-env push`.
 ///
 /// # Errors
 /// Returns a user-facing error message if input resolution, passphrase input,
 /// encryption, or file writes fail.
-pub fn run_pack(args: PackArgs) -> Result<(), String> {
-    let content = resolve_pack_input(&args)?;
+pub fn run_push(args: PushArgs) -> Result<(), String> {
+    let content = resolve_push_input(&args)?;
     let key_count = parse_env(&content).keys().len();
     let passphrase = resolve_passphrase(
         args.password.as_deref(),
@@ -104,7 +104,7 @@ pub fn run_pack(args: PackArgs) -> Result<(), String> {
         true,
     )?;
 
-    let encrypted = pack(&content, &passphrase).map_err(|err| err.to_string())?;
+    let encrypted = push(&content, &passphrase).map_err(|err| err.to_string())?;
     write_bytes_ensuring_parent(&args.output, &encrypted)?;
 
     let gitignore_status = if args.no_gitignore {
@@ -114,23 +114,23 @@ pub fn run_pack(args: PackArgs) -> Result<(), String> {
     };
 
     println!(
-        "Packed {key_count} key(s) -> {} (.gitignore: {gitignore_status})",
+        "Pushed {key_count} key(s) -> {} (.gitignore: {gitignore_status})",
         args.output.display()
     );
     Ok(())
 }
 
-/// Executes `secure-my-env unpack`.
+/// Executes `secure-my-env pull`.
 ///
 /// # Errors
 /// Returns a user-facing error message if the encrypted file is missing,
 /// decryption fails, or file writes fail.
-pub fn run_unpack(args: UnpackArgs) -> Result<(), String> {
+pub fn run_pull(args: PullArgs) -> Result<(), String> {
     let encrypted = match fs::read(&args.input) {
         Ok(bytes) => bytes,
         Err(err) if err.kind() == ErrorKind::NotFound => {
             return Err(format!(
-                "encrypted file '{}' not found (run `secure-my-env pack` first)",
+                "encrypted file '{}' not found (run `secure-my-env push` first)",
                 args.input.display()
             ));
         }
@@ -147,7 +147,7 @@ pub fn run_unpack(args: UnpackArgs) -> Result<(), String> {
         args.password_env.as_deref(),
         false,
     )?;
-    let incoming = unpack(&encrypted, &passphrase).map_err(|err| err.to_string())?;
+    let incoming = pull(&encrypted, &passphrase).map_err(|err| err.to_string())?;
 
     let summary_action = if args.output.exists() {
         let local_raw = fs::read_to_string(&args.output)
@@ -194,14 +194,14 @@ pub fn run_unpack(args: UnpackArgs) -> Result<(), String> {
     };
 
     println!(
-        "Unpacked {} -> {} [{summary_action}] (.gitignore: {gitignore_status})",
+        "Pulled {} -> {} [{summary_action}] (.gitignore: {gitignore_status})",
         args.input.display(),
         args.output.display()
     );
     Ok(())
 }
 
-fn resolve_pack_input(args: &PackArgs) -> Result<Zeroizing<String>, String> {
+fn resolve_push_input(args: &PushArgs) -> Result<Zeroizing<String>, String> {
     if let Some(pasted) = &args.paste {
         let normalized = Zeroizing::new(normalize_pasted_env(pasted));
         if normalized.is_empty() {
@@ -396,15 +396,15 @@ mod tests {
     }
 
     #[test]
-    fn pack_file_and_unpack_round_trip_with_gitignore_guard() {
+    fn push_file_and_pull_round_trip_with_gitignore_guard() {
         let dir = TempDir::new("file_round_trip");
         let env_path = dir.path.join(".env");
         let enc_path = dir.path.join(".env.enc");
-        let unpacked_path = dir.path.join("out/.env");
+        let pulled_path = dir.path.join("out/.env");
 
         fs::write(&env_path, "PORT=3000\nAPI_KEY=secret123\n").unwrap();
 
-        run_pack(PackArgs {
+        run_push(PushArgs {
             paste: None,
             input: env_path,
             output: enc_path.clone(),
@@ -412,36 +412,36 @@ mod tests {
             password_env: None,
             no_gitignore: false,
         })
-        .expect("pack from .env file should succeed");
+        .expect("push from .env file should succeed");
 
         assert!(enc_path.exists());
         let root_gitignore = fs::read_to_string(dir.path.join(".gitignore")).unwrap();
         assert!(root_gitignore.contains("!.env.enc"));
 
-        run_unpack(UnpackArgs {
+        run_pull(PullArgs {
             input: enc_path,
-            output: unpacked_path.clone(),
+            output: pulled_path.clone(),
             strategy: None,
             password: Some("cli-test-pass".to_string()),
             password_env: None,
             no_gitignore: false,
         })
-        .expect("unpack to missing .env should succeed");
+        .expect("pull to missing .env should succeed");
 
         assert_eq!(
-            fs::read_to_string(&unpacked_path).unwrap(),
+            fs::read_to_string(&pulled_path).unwrap(),
             "PORT=3000\nAPI_KEY=secret123\n"
         );
         assert!(dir.path.join("out/.gitignore").exists());
     }
 
     #[test]
-    fn pack_inline_paste_and_unpack_merge_overwrite_skip_strategies() {
+    fn push_inline_paste_and_pull_merge_overwrite_skip_strategies() {
         let dir = TempDir::new("strategies");
         let enc_path = dir.path.join(".env.enc");
         let local_path = dir.path.join(".env");
 
-        run_pack(PackArgs {
+        run_push(PushArgs {
             paste: Some("PORT=3000\\nNEW_KEY=added_val".to_string()),
             input: dir.path.join("missing.env"),
             output: enc_path.clone(),
@@ -449,14 +449,14 @@ mod tests {
             password_env: None,
             no_gitignore: true,
         })
-        .expect("inline paste pack should succeed");
+        .expect("inline paste push should succeed");
 
         assert!(!dir.path.join(".gitignore").exists());
 
         fs::write(&local_path, "# Local\nPORT=9000\n").unwrap();
 
         // Wrong password must error without modifying local .env
-        let wrong = run_unpack(UnpackArgs {
+        let wrong = run_pull(PullArgs {
             input: enc_path.clone(),
             output: local_path.clone(),
             strategy: Some(CliStrategy::Overwrite),
@@ -468,7 +468,7 @@ mod tests {
         assert_eq!(fs::read_to_string(&local_path).unwrap(), "# Local\nPORT=9000\n");
 
         // Skip strategy preserves local .env
-        run_unpack(UnpackArgs {
+        run_pull(PullArgs {
             input: enc_path.clone(),
             output: local_path.clone(),
             strategy: Some(CliStrategy::Skip),
@@ -480,7 +480,7 @@ mod tests {
         assert_eq!(fs::read_to_string(&local_path).unwrap(), "# Local\nPORT=9000\n");
 
         // Merge strategy keeps local PORT=9000 and appends NEW_KEY
-        run_unpack(UnpackArgs {
+        run_pull(PullArgs {
             input: enc_path.clone(),
             output: local_path.clone(),
             strategy: Some(CliStrategy::Merge),
@@ -495,7 +495,7 @@ mod tests {
         );
 
         // Overwrite strategy replaces local .env completely
-        run_unpack(UnpackArgs {
+        run_pull(PullArgs {
             input: enc_path,
             output: local_path.clone(),
             strategy: Some(CliStrategy::Overwrite),
@@ -511,9 +511,9 @@ mod tests {
     }
 
     #[test]
-    fn unpack_errors_cleanly_when_encrypted_file_is_missing() {
+    fn pull_errors_cleanly_when_encrypted_file_is_missing() {
         let dir = TempDir::new("missing_enc");
-        let err = run_unpack(UnpackArgs {
+        let err = run_pull(PullArgs {
             input: dir.path.join("does_not_exist.env.enc"),
             output: dir.path.join(".env"),
             strategy: None,

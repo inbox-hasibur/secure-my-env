@@ -17,8 +17,8 @@ from . import (
     diff_env,
     merge_env,
     normalize_pasted,
-    pack,
-    unpack,
+    pull,
+    push,
 )
 
 
@@ -70,7 +70,7 @@ def _resolve_passphrase(
     return passphrase
 
 
-def _resolve_pack_input(args: argparse.Namespace) -> str:
+def _resolve_push_input(args: argparse.Namespace) -> str:
     if args.paste is not None:
         normalized = normalize_pasted(args.paste)
         if not normalized:
@@ -131,31 +131,31 @@ def _format_gitignore_status(target_path: Path, disabled: bool) -> str:
     return f"{display_path} already protected"
 
 
-def _run_pack(args: argparse.Namespace) -> int:
-    content = _resolve_pack_input(args)
+def _run_push(args: argparse.Namespace) -> int:
+    content = _resolve_push_input(args)
     key_count = count_keys(content)
     passphrase = _resolve_passphrase(args.password, args.password_env, confirm=True)
-    encrypted = pack(content, passphrase)
+    encrypted = push(content, passphrase)
 
     out_path = Path(args.output)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_bytes(encrypted)
 
     gi_status = _format_gitignore_status(out_path, args.no_gitignore)
-    print(f"Packed {key_count} key(s) -> {args.output} (.gitignore: {gi_status})")
+    print(f"Pushed {key_count} key(s) -> {args.output} (.gitignore: {gi_status})")
     return 0
 
 
-def _run_unpack(args: argparse.Namespace) -> int:
+def _run_pull(args: argparse.Namespace) -> int:
     in_path = Path(args.input)
     if not in_path.exists():
         raise FileNotFoundError(
-            f"encrypted file '{args.input}' not found (run `secure-my-env pack` first)"
+            f"encrypted file '{args.input}' not found (run `secure-my-env push` first)"
         )
 
     encrypted = in_path.read_bytes()
     passphrase = _resolve_passphrase(args.password, args.password_env, confirm=False)
-    incoming = unpack(encrypted, passphrase)
+    incoming = pull(encrypted, passphrase)
 
     out_path = Path(args.output)
     if out_path.exists():
@@ -188,67 +188,69 @@ def _run_unpack(args: argparse.Namespace) -> int:
         summary_action = f"created ({key_count} key(s))"
 
     gi_status = _format_gitignore_status(out_path, args.no_gitignore)
-    print(f"Unpacked {args.input} -> {args.output} [{summary_action}] (.gitignore: {gi_status})")
+    print(f"Pulled {args.input} -> {args.output} [{summary_action}] (.gitignore: {gi_status})")
     return 0
 
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="secure-my-env",
-        description="Zero-friction encrypted .env packer and smart merger",
+        description="Zero-friction encrypted .env push/pull and smart merger",
     )
     parser.add_argument("-V", "--version", action="version", version=f"secure-my-env {VERSION}")
 
     subparsers = parser.add_subparsers(dest="command", required=True)
 
-    pack_parser = subparsers.add_parser(
-        "pack",
-        help="Encrypt a local .env file or pasted environment variables into .env.enc",
+    push_parser = subparsers.add_parser(
+        "push",
+        aliases=["pack"],
+        help="Encrypt local .env (or pasted secrets) into commit-safe .env.enc",
     )
-    pack_parser.add_argument(
+    push_parser.add_argument(
         "paste",
         nargs="?",
         default=None,
         help="Optional inline .env content to encrypt directly",
     )
-    pack_parser.add_argument(
+    push_parser.add_argument(
         "-i", "--input", default=".env", help="Plaintext .env input file (default: .env)"
     )
-    pack_parser.add_argument(
+    push_parser.add_argument(
         "-o", "--output", default=".env.enc", help="Encrypted .env.enc output file (default: .env.enc)"
     )
-    pack_pass_group = pack_parser.add_mutually_exclusive_group()
-    pack_pass_group.add_argument("--password", help="Supply encryption passphrase directly")
-    pack_pass_group.add_argument(
+    push_pass_group = push_parser.add_mutually_exclusive_group()
+    push_pass_group.add_argument("--password", help="Supply encryption passphrase directly")
+    push_pass_group.add_argument(
         "--password-env", help="Read passphrase from environment variable"
     )
-    pack_parser.add_argument(
+    push_parser.add_argument(
         "--no-gitignore", action="store_true", help="Skip checking or updating .gitignore"
     )
 
-    unpack_parser = subparsers.add_parser(
-        "unpack",
+    pull_parser = subparsers.add_parser(
+        "pull",
+        aliases=["unpack"],
         help="Decrypt .env.enc and create or merge with local .env",
     )
-    unpack_parser.add_argument(
+    pull_parser.add_argument(
         "-i", "--input", default=".env.enc", help="Encrypted .env.enc input file (default: .env.enc)"
     )
-    unpack_parser.add_argument(
+    pull_parser.add_argument(
         "-o", "--output", default=".env", help="Target .env output file (default: .env)"
     )
-    unpack_parser.add_argument(
+    pull_parser.add_argument(
         "-s",
         "--strategy",
         choices=["merge", "overwrite", "skip"],
         default=None,
         help="Conflict strategy when local .env exists",
     )
-    unpack_pass_group = unpack_parser.add_mutually_exclusive_group()
-    unpack_pass_group.add_argument("--password", help="Supply decryption passphrase directly")
-    unpack_pass_group.add_argument(
+    pull_pass_group = pull_parser.add_mutually_exclusive_group()
+    pull_pass_group.add_argument("--password", help="Supply decryption passphrase directly")
+    pull_pass_group.add_argument(
         "--password-env", help="Read passphrase from environment variable"
     )
-    unpack_parser.add_argument(
+    pull_parser.add_argument(
         "--no-gitignore", action="store_true", help="Skip checking or updating .gitignore"
     )
 
@@ -260,10 +262,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(list(argv) if argv is not None else None)
     try:
-        if args.command == "pack":
-            return _run_pack(args)
-        if args.command == "unpack":
-            return _run_unpack(args)
+        if args.command in {"push", "pack"}:
+            return _run_push(args)
+        if args.command in {"pull", "unpack"}:
+            return _run_pull(args)
         parser.print_help()
         return 1
     except Exception as exc:

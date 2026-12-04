@@ -11,8 +11,8 @@ const {
   diffEnv,
   mergeEnv,
   normalizePasted,
-  pack,
-  unpack,
+  pull,
+  push,
   version,
 } = require("../src/index.js");
 
@@ -141,13 +141,20 @@ function promptMaskedPassphrase(promptText, reader) {
   });
 }
 
+function normalizeSubcommand(raw) {
+  if (raw === "push" || raw === "pack") return "push";
+  if (raw === "pull" || raw === "unpack") return "pull";
+  return null;
+}
+
 function printHelp(subcommand = null) {
-  if (subcommand === "pack") {
+  const normalized = normalizeSubcommand(subcommand);
+  if (normalized === "push") {
     console.log(
       [
-        "Encrypt a local .env file or pasted environment variables into .env.enc",
+        "Encrypt local .env (or pasted secrets) into commit-safe .env.enc",
         "",
-        "Usage: secure-my-env pack [PASTE] [OPTIONS]",
+        "Usage: secure-my-env push [PASTE] [OPTIONS]",
         "",
         "Arguments:",
         "  [PASTE]                Optional inline .env content to encrypt directly",
@@ -164,12 +171,12 @@ function printHelp(subcommand = null) {
     return;
   }
 
-  if (subcommand === "unpack") {
+  if (normalized === "pull") {
     console.log(
       [
         "Decrypt .env.enc and create or merge with local .env",
         "",
-        "Usage: secure-my-env unpack [OPTIONS]",
+        "Usage: secure-my-env pull [OPTIONS]",
         "",
         "Options:",
         "  -i, --input <PATH>          Encrypted .env.enc input file (default: .env.enc)",
@@ -186,13 +193,13 @@ function printHelp(subcommand = null) {
 
   console.log(
     [
-      `secure-my-env ${version()} — Zero-friction encrypted .env packer and smart merger`,
+      `secure-my-env ${version()} — Zero-friction encrypted .env push/pull and smart merger`,
       "",
       "Usage: secure-my-env <COMMAND>",
       "",
       "Commands:",
-      "  pack     Encrypt a local .env file or pasted environment variables into .env.enc",
-      "  unpack   Decrypt .env.enc and create or merge with local .env",
+      "  push   Encrypt local .env (or pasted secrets) into commit-safe .env.enc",
+      "  pull   Decrypt .env.enc and create or merge with local .env",
       "",
       "Options:",
       "  -h, --help     Print help",
@@ -203,24 +210,23 @@ function printHelp(subcommand = null) {
 
 function parseCliArgs(argv) {
   if (argv.length === 0 || argv.includes("-h") || argv.includes("--help")) {
-    const cmd = argv[0] === "pack" || argv[0] === "unpack" ? argv[0] : null;
-    return { action: "help", subcommand: cmd };
+    return { action: "help", subcommand: normalizeSubcommand(argv[0]) };
   }
 
   if (argv.includes("-V") || argv.includes("--version")) {
     return { action: "version" };
   }
 
-  const command = argv[0];
-  if (command !== "pack" && command !== "unpack") {
-    throw new Error(`unknown command '${command}'. Run \`secure-my-env --help\` for usage.`);
+  const command = normalizeSubcommand(argv[0]);
+  if (!command) {
+    throw new Error(`unknown command '${argv[0]}'. Run \`secure-my-env --help\` for usage.`);
   }
 
   const opts = {
     command,
     paste: undefined,
-    input: command === "pack" ? ".env" : ".env.enc",
-    output: command === "pack" ? ".env.enc" : ".env",
+    input: command === "push" ? ".env" : ".env.enc",
+    output: command === "push" ? ".env.enc" : ".env",
     strategy: undefined,
     password: undefined,
     passwordEnv: undefined,
@@ -248,7 +254,7 @@ function parseCliArgs(argv) {
       opts.passwordEnv = nextValue();
     } else if (arg === "--no-gitignore") {
       opts.noGitignore = true;
-    } else if (command === "unpack" && (arg === "-s" || arg === "--strategy")) {
+    } else if (command === "pull" && (arg === "-s" || arg === "--strategy")) {
       const value = nextValue().trim().toLowerCase();
       if (value !== "merge" && value !== "overwrite" && value !== "skip") {
         throw new Error(`invalid strategy '${value}': expected merge, overwrite, or skip`);
@@ -265,7 +271,7 @@ function parseCliArgs(argv) {
     throw new Error("--password cannot be used together with --password-env");
   }
 
-  if (command === "pack") {
+  if (command === "push") {
     if (positionals.length > 1) {
       throw new Error(`unexpected extra argument '${positionals[1]}'`);
     }
@@ -316,7 +322,7 @@ async function resolvePassphrase(opts, confirm, reader) {
   return pass;
 }
 
-async function resolvePackInput(opts, reader) {
+async function resolvePushInput(opts, reader) {
   if (opts.paste !== undefined) {
     const normalized = normalizePasted(opts.paste);
     if (!normalized) {
@@ -377,27 +383,27 @@ function formatGitignoreStatus(targetPath, disabled) {
   return `${displayPath} already protected`;
 }
 
-async function runPack(opts, reader) {
-  const content = await resolvePackInput(opts, reader);
+async function runPush(opts, reader) {
+  const content = await resolvePushInput(opts, reader);
   const keyCount = countKeys(content);
   const passphrase = await resolvePassphrase(opts, true, reader);
-  const encrypted = pack(content, passphrase);
+  const encrypted = push(content, passphrase);
 
   fs.mkdirSync(path.dirname(path.resolve(opts.output)), { recursive: true });
   fs.writeFileSync(opts.output, encrypted);
 
   const giStatus = formatGitignoreStatus(opts.output, opts.noGitignore);
-  console.log(`Packed ${keyCount} key(s) -> ${opts.output} (.gitignore: ${giStatus})`);
+  console.log(`Pushed ${keyCount} key(s) -> ${opts.output} (.gitignore: ${giStatus})`);
 }
 
-async function runUnpack(opts, reader) {
+async function runPull(opts, reader) {
   if (!fs.existsSync(opts.input)) {
-    throw new Error(`encrypted file '${opts.input}' not found (run \`secure-my-env pack\` first)`);
+    throw new Error(`encrypted file '${opts.input}' not found (run \`secure-my-env push\` first)`);
   }
 
   const encrypted = fs.readFileSync(opts.input);
   const passphrase = await resolvePassphrase(opts, false, reader);
-  const incoming = unpack(encrypted, passphrase);
+  const incoming = pull(encrypted, passphrase);
 
   let summaryAction;
   if (fs.existsSync(opts.output)) {
@@ -432,7 +438,7 @@ async function runUnpack(opts, reader) {
 
   const giStatus = formatGitignoreStatus(opts.output, opts.noGitignore);
   console.log(
-    `Unpacked ${opts.input} -> ${opts.output} [${summaryAction}] (.gitignore: ${giStatus})`
+    `Pulled ${opts.input} -> ${opts.output} [${summaryAction}] (.gitignore: ${giStatus})`
   );
 }
 
@@ -449,10 +455,10 @@ async function main() {
 
   const reader = createStdinLineReader();
   try {
-    if (parsed.opts.command === "pack") {
-      await runPack(parsed.opts, reader);
+    if (parsed.opts.command === "push") {
+      await runPush(parsed.opts, reader);
     } else {
-      await runUnpack(parsed.opts, reader);
+      await runPull(parsed.opts, reader);
     }
   } finally {
     reader.close();

@@ -1,23 +1,23 @@
 <div align="center">
 
-<img src="packages/vscode/media/icon.png" width="72" alt="SecureMyEnv Logo" />
+<img src="assets/logo.svg" width="84" alt="SecureMyEnv Logo" />
 
 # SecureMyEnv
 
-[![Rust](https://img.shields.io/badge/Rust-Core-000000?logo=rust&logoColor=white)](crates/secure-my-env-core)
-[![Crypto](https://img.shields.io/badge/Crypto-Argon2id%20%2B%20AES--256--GCM-10b981)](documentation/about_project.md)
-[![WASM](https://img.shields.io/badge/WebAssembly-wasm--bindgen-654ff0?logo=webassembly&logoColor=white)](crates/secure-my-env-wasm)
-[![npm](https://img.shields.io/badge/npm-secure--my--env-cb3837?logo=npm&logoColor=white)](packages/node)
-[![PyPI](https://img.shields.io/badge/PyPI-secure--my--env-3776ab?logo=pypi&logoColor=white)](packages/python)
-[![VS Code & Open VSX](https://img.shields.io/badge/IDE-VS%20Code%20%7C%20Open%20VSX-007acc?logo=visualstudiocode&logoColor=white)](packages/vscode)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Rust](https://img.shields.io/badge/Rust-Core-181717?style=flat-square&logo=rust&logoColor=white)](crates/secure-my-env-core)
+[![Crypto](https://img.shields.io/badge/Crypto-Argon2id_%2B_AES--256--GCM-10b981?style=flat-square)](documentation/about_project.md)
+[![WASM](https://img.shields.io/badge/WASM-wasm--bindgen-654ff0?style=flat-square&logo=webassembly&logoColor=white)](crates/secure-my-env-wasm)
+[![npm](https://img.shields.io/badge/npm-secure--my--env-cb3837?style=flat-square&logo=nodedotjs&logoColor=white)](packages/node)
+[![PyPI](https://img.shields.io/badge/PyPI-secure--my--env-3776ab?style=flat-square&logo=python&logoColor=white)](packages/python)
+[![VS Code & Open VSX](https://img.shields.io/badge/IDE-VS_Code_%26_Open_VSX-007acc?style=flat-square&logo=vscodium&logoColor=white)](packages/vscode)
+[![License: MIT](https://img.shields.io/badge/License-MIT-0284c7?style=flat-square)](LICENSE)
 
-*Encrypt your `.env` with one memorable passphrase, commit `.env.enc` safely to GitHub, and unpack anywhere with smart merge.*  
+*Encrypt your `.env` with one memorable passphrase, commit `.env.enc` safely to GitHub, and restore anywhere with smart merge.*  
 *No cloud, no key files, zero lock-in.*
 
 <br />
 
-<img src="assets/preview.svg" alt="SecureMyEnv Preview" width="880" />
+<img src="assets/showcase.svg" alt="SecureMyEnv Showcase" width="880" />
 
 </div>
 
@@ -25,9 +25,9 @@
 
 ## ✨ Features
 
-- 🔐 **Password-Only Rust Crypto:** Derives keys with `Argon2id` and encrypts locally using `AES-256-GCM` with fresh random salt, nonce, and header AAD per pack (`zeroize` memory wiping).
-- 📋 **Auto-Read & Paste Fallback:** Automatically reads your local `.env`, or accepts direct copy-pasted variables via CLI (`secure-my-env pack "KEY=VALUE..."`) or the visual IDE drawer.
-- 🔀 **Smart Interactive Merge:** Detects local `.env` conflicts on unpack and lets you **Merge (Add New Keys Only)**, **Overwrite**, or **Skip** without wiping local overrides.
+- 🔐 **Password-Only Rust Crypto:** Derives keys with `Argon2id` and encrypts locally using `AES-256-GCM` with fresh random salt, nonce, and header AAD (`zeroize` memory wiping).
+- 📋 **Auto-Read & Paste Fallback:** `push` reads your local `.env` automatically, or accepts pasted secrets via CLI (`secure-my-env push "KEY=VALUE..."`) or the IDE sidebar drawer.
+- 🔀 **Smart Interactive Merge:** `pull` detects local `.env` conflicts and lets you **Merge (Add New Keys Only)**, **Overwrite**, or **Skip** without losing local overrides.
 - 🧩 **1-Click IDE Extension:** Works natively across **VS Code, Antigravity, Cursor, and Windsurf** via Activity Bar sidebar, Status Bar pill, and Explorer context menus.
 - 🛡️ **Automatic `.gitignore` Guard:** Ensures `.env` and `.env.*` stay ignored while `!.env.enc` and `!.env.example` remain trackable in Git.
 
@@ -38,19 +38,19 @@
 **Install on your favorite platform:**
 
 - **VS Code / Antigravity / Cursor:** Search **`SecureMyEnv`** (`incodebd.secure-my-env`) in Extensions Marketplace or Open VSX
-- **Node.js (npm):** `npm i -g secure-my-env` *(or zero-install: `npx secure-my-env pack`)*
+- **Node.js (npm):** `npm i -g secure-my-env` *(or zero-install: `npx secure-my-env push`)*
 - **Python (PyPI):** `pip install secure-my-env`
 - **Rust (Cargo):** `cargo install secure-my-env-cli`
 
 **Run anywhere in 3 commands:**
 
 ```bash
-secure-my-env pack                         # Encrypt local .env -> .env.enc
-secure-my-env pack "PORT=3000\nAPI_KEY=…"  # Pack directly from pasted secrets
-secure-my-env unpack                       # Decrypt & Merge / Overwrite / Skip
+secure-my-env push                         # Encrypt local .env -> .env.enc
+secure-my-env push "PORT=3000\nAPI_KEY=…"  # Push directly from pasted secrets
+secure-my-env pull                         # Decrypt & Merge / Overwrite / Skip
 ```
 
-> **Passphrase Tip:** Pick a strong passphrase you reliably remember (or store it in a password manager). Encryption is 100% local—lost passphrases cannot be recovered.
+> **Tip:** Both `push` / `pull` and legacy aliases `pack` / `unpack` are supported. Encryption is 100% local—pick a strong passphrase you reliably remember, as lost passphrases cannot be recovered.
 
 ---
 
