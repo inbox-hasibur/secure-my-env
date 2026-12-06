@@ -6,6 +6,10 @@ All notable repository milestones, changes, fixes, and verification results are 
 
 ## 2026-12-06
 
+### Fix Ubuntu PyPI `maturin upload` Arguments
+- Removed unsupported `--manylinux 2_28 --sdist` flags from `publish-pypi` (`ubuntu-latest`) in [.github/workflows/release.yml](.github/workflows/release.yml) so `maturin upload` matches `macos-latest` and `windows-latest`.
+- **Checks:** `npx.cmd --yes js-yaml .github/workflows/release.yml` (`YAML_OK`).
+
 ### VS Code Marketplace OIDC Trusted Publishing
 - Updated `publish-vscode` in [.github/workflows/release.yml](.github/workflows/release.yml) to use GitHub OIDC Trusted Publishing (`permissions: contents: read, id-token: write` and `npx --yes @vscode/vsce@^4 publish --oidc --no-dependencies`), removing the Azure DevOps `VSCE_PAT` dependency.
 - Synced [documentation/codebase_map.md](documentation/codebase_map.md).
