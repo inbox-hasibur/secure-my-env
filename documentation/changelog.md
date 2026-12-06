@@ -6,6 +6,11 @@ All notable repository milestones, changes, fixes, and verification results are 
 
 ## 2026-12-06
 
+### Fix PyPI `maturin publish` Command & Release Idempotency
+- Switched `publish-pypi` in [.github/workflows/release.yml](.github/workflows/release.yml) from `command: upload` (which expected pre-built files and exited 0 without uploading) to `command: publish` with `manylinux: "2_28"` on Linux and `--non-interactive --skip-existing --release` across Linux, macOS, and Windows.
+- Added idempotent already-published version checks for `publish-npm`, `publish-vscode` (`--skip-duplicate`), `publish-openvsx`, and `publish-crates` so re-running `Release` skips already-live versions cleanly.
+- **Checks:** `npx.cmd --yes js-yaml .github/workflows/release.yml` (`YAML_OK`).
+
 ### Fix Ubuntu PyPI `maturin upload` Arguments
 - Removed unsupported `--manylinux 2_28 --sdist` flags from `publish-pypi` (`ubuntu-latest`) in [.github/workflows/release.yml](.github/workflows/release.yml) so `maturin upload` matches `macos-latest` and `windows-latest`.
 - **Checks:** `npx.cmd --yes js-yaml .github/workflows/release.yml` (`YAML_OK`).
