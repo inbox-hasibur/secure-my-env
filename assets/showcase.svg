@@ -109,48 +109,48 @@
     <text x="270" y="516" text-anchor="middle" fill="#94a3b8" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.5">100% local · AES-256-GCM</text>
   </g>
 
-  <!-- RIGHT PANEL: TERMINAL WINDOW -->
+  <!-- RIGHT PANEL: LIGHT MODE TERMINAL WINDOW -->
   <g transform="translate(564, 68)" filter="url(#cardShadow)">
-    <rect width="588" height="532" rx="14" fill="#0f172a" stroke="#cbd5e1" stroke-width="1.2"/>
+    <rect width="588" height="532" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
 
     <!-- Window Chrome -->
-    <rect width="588" height="44" rx="14" fill="#1e293b"/>
-    <rect x="0" y="30" width="588" height="14" fill="#1e293b"/>
-    <line x1="0" y1="44" x2="588" y2="44" stroke="#334155" stroke-width="1"/>
+    <rect width="588" height="44" rx="14" fill="#f8fafc"/>
+    <rect x="0" y="30" width="588" height="14" fill="#f8fafc"/>
+    <line x1="0" y1="44" x2="588" y2="44" stroke="#e2e8f0" stroke-width="1"/>
     <circle cx="24" cy="22" r="5.5" fill="#ef4444"/>
     <circle cx="44" cy="22" r="5.5" fill="#f59e0b"/>
     <circle cx="64" cy="22" r="5.5" fill="#10b981"/>
-    <text x="294" y="26" text-anchor="middle" fill="#cbd5e1" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12.5">secure-my-env — terminal</text>
+    <text x="294" y="26" text-anchor="middle" fill="#475569" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12.5" font-weight="600">secure-my-env — terminal</text>
 
     <!-- Terminal Lines -->
     <g font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="14">
       <!-- Push command -->
-      <text x="26" y="86" fill="#60a5fa" font-weight="700">$</text>
-      <text x="44" y="86" fill="#f8fafc" font-weight="600">secure-my-env push</text>
-      <text x="26" y="115" fill="#94a3b8" font-size="12.5">Tip: Use a strong passphrase you reliably remember.</text>
-      <text x="26" y="142" fill="#e2e8f0">Passphrase: <tspan fill="#64748b">••••••••••••••</tspan></text>
-      <text x="26" y="168" fill="#e2e8f0">Confirm passphrase: <tspan fill="#64748b">••••••••••••••</tspan></text>
-      <text x="26" y="202" fill="#34d399" font-weight="600">✓ Pushed 12 keys into .env.enc (.gitignore protected)</text>
+      <text x="26" y="86" fill="#2563eb" font-weight="700">$</text>
+      <text x="44" y="86" fill="#0f172a" font-weight="700">secure-my-env push</text>
+      <text x="26" y="115" fill="#64748b" font-size="12.5">Tip: Use a strong passphrase you reliably remember.</text>
+      <text x="26" y="142" fill="#334155">Passphrase: <tspan fill="#94a3b8">••••••••••••••</tspan></text>
+      <text x="26" y="168" fill="#334155">Confirm passphrase: <tspan fill="#94a3b8">••••••••••••••</tspan></text>
+      <text x="26" y="202" fill="#059669" font-weight="600">✓ Pushed 12 keys into .env.enc (.gitignore protected)</text>
 
       <!-- Divider -->
-      <line x1="26" y1="230" x2="562" y2="230" stroke="#334155" stroke-dasharray="4 4"/>
+      <line x1="26" y1="230" x2="562" y2="230" stroke="#e2e8f0" stroke-dasharray="4 4"/>
 
       <!-- Pull command -->
-      <text x="26" y="268" fill="#60a5fa" font-weight="700">$</text>
-      <text x="44" y="268" fill="#f8fafc" font-weight="600">secure-my-env pull</text>
-      <text x="26" y="298" fill="#e2e8f0">Passphrase: <tspan fill="#64748b">••••••••••••••</tspan></text>
-      <text x="26" y="330" fill="#fbbf24">Existing .env detected (+3 new, ~2 conflicting, =7 unchanged)</text>
+      <text x="26" y="268" fill="#2563eb" font-weight="700">$</text>
+      <text x="44" y="268" fill="#0f172a" font-weight="700">secure-my-env pull</text>
+      <text x="26" y="298" fill="#334155">Passphrase: <tspan fill="#94a3b8">••••••••••••••</tspan></text>
+      <text x="26" y="330" fill="#b45309" font-weight="600">Existing .env detected (+3 new, ~2 conflicting, =7 unchanged)</text>
 
-      <text x="26" y="366" fill="#60a5fa" font-weight="600">?</text>
-      <text x="44" y="366" fill="#f8fafc" font-weight="600">Local .env exists — choose merge strategy:</text>
+      <text x="26" y="366" fill="#2563eb" font-weight="700">?</text>
+      <text x="44" y="366" fill="#0f172a" font-weight="600">Local .env exists — choose merge strategy:</text>
 
       <!-- Selected option highlight -->
-      <rect x="22" y="382" width="544" height="34" rx="7" fill="#2563eb" fill-opacity="0.22" stroke="#60a5fa" stroke-opacity="0.55"/>
-      <text x="36" y="404" fill="#93c5fd" font-weight="700">❯  Merge (Add New Keys Only — keep local values)</text>
-      <text x="36" y="438" fill="#94a3b8">   Overwrite (Replace local .env completely)</text>
-      <text x="36" y="466" fill="#94a3b8">   Skip (Leave local .env unchanged)</text>
+      <rect x="22" y="382" width="544" height="34" rx="7" fill="#eff6ff" stroke="#93c5fd" stroke-width="1"/>
+      <text x="36" y="404" fill="#1d4ed8" font-weight="700">❯  Merge (Add New Keys Only — keep local values)</text>
+      <text x="36" y="438" fill="#64748b">   Overwrite (Replace local .env completely)</text>
+      <text x="36" y="466" fill="#64748b">   Skip (Leave local .env unchanged)</text>
 
-      <text x="26" y="504" fill="#34d399" font-weight="600">✓ Merged +3 new keys into .env (local values preserved)</text>
+      <text x="26" y="504" fill="#059669" font-weight="600">✓ Merged +3 new keys into .env (local values preserved)</text>
     </g>
   </g>
 </svg>

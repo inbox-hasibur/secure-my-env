@@ -6,6 +6,12 @@ All notable repository milestones, changes, fixes, and verification results are 
 
 ## 2026-12-06
 
+### Light-Mode Showcase Terminal & `crates.io` Publish Version Fix
+- Updated the right-hand terminal panel in [assets/showcase.svg](assets/showcase.svg) to crisp light/white mode (`#ffffff` background, `#f8fafc` window chrome, high-contrast slate/blue/emerald terminal output) to match the light-mode IDE sidebar.
+- Added explicit `version = "0.1.0"` alongside `path = "../secure-my-env-core"` in [crates/secure-my-env-cli/Cargo.toml](crates/secure-my-env-cli/Cargo.toml) so `cargo package` / `cargo publish -p secure-my-env-cli` satisfies crates.io dependency version requirements.
+- Synced [documentation/codebase_map.md](documentation/codebase_map.md).
+- **Checks:** `cargo package -p secure-my-env-core --allow-dirty` (`Packaged 11 files, 14.7KiB compressed`), `cargo test --workspace` (`38 passed, 0 failed`), `cargo clippy --workspace --all-targets -- -D warnings` (`0 warnings`), and XML parse check on [assets/showcase.svg](assets/showcase.svg) (`SHOWCASE_SVG_XML_OK`).
+
 ### Brand Logo, Favicon & Light-Mode Extension UI Refresh
 - Replaced brand logo and icon assets using the new 3D amber-yellow/blue `****` padlock icon: generated centered transparent [assets/logo.png](assets/logo.png) (`512x512`), [assets/favicon.png](assets/favicon.png) (`64x64`), multi-size [assets/favicon.ico](assets/favicon.ico) (`16x16`–`64x64`), and [packages/vscode/media/icon.png](packages/vscode/media/icon.png) (`128x128`), and updated [packages/vscode/media/secure-my-env-icon.svg](packages/vscode/media/secure-my-env-icon.svg) to a matching monochrome Activity Bar silhouette (removed old `assets/logo.svg`).
 - Redesigned [packages/vscode/src/sidebarProvider.ts](packages/vscode/src/sidebarProvider.ts) (`UNLOCK packages/vscode/src/**` authorized by user) into a crisp white/light-mode UI (`#ffffff` canvas, `#f8fafc` status/drawer cards, `#2563eb` primary & `#f59e0b` brand accents, pill status badges, brand header with `Argon2id` badge, and preserved nonce CSP + HTML escaping).

@@ -13,7 +13,7 @@ name = "secure-my-env"
 path = "src/main.rs"
 
 [dependencies]
-secure-my-env-core = { path = "../secure-my-env-core" }
+secure-my-env-core = { version = "0.1.0", path = "../secure-my-env-core" }
 clap.workspace = true
 dialoguer.workspace = true
 rpassword.workspace = true
