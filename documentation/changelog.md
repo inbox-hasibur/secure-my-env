@@ -6,6 +6,13 @@ All notable repository milestones, changes, fixes, and verification results are 
 
 ## 2026-12-06
 
+### Fix npm Tarball Missing `pkg/` WASM Bundle (`0.1.1`) & Public Registry Verification
+- Verified published `0.1.0` packages as a public user: **PyPI** (`pip install secure-my-env==0.1.0` + `push`) and **crates.io** (`cargo install secure-my-env-cli --version 0.1.0` + `pull` cross-compat) passed end-to-end; **VS Code Marketplace** (`HTTP 200`) and **Open VSX** (`downloadable=True`) live with `pkg/` inside `.vsix`.
+- Caught missing `pkg/` WASM files in `secure-my-env@0.1.0` on **npm** caused by `wasm-pack` generating `pkg/.gitignore` (`*`) and root `.gitignore` ignoring `pkg/`.
+- Fixed [packages/node/package.json](packages/node/package.json) (`version` bumped to `0.1.1`, `build:wasm` removes `pkg/.gitignore`, normalized `bin` and `repository` object, kept Node-specific `README.md` in `prepublishOnly`) and added [packages/node/.npmignore](packages/node/.npmignore).
+- Synced [documentation/about_project.md](documentation/about_project.md) and [documentation/codebase_map.md](documentation/codebase_map.md).
+- **Checks:** Public E2E test (`PYPI_AND_CRATES_PUBLIC_OK`), `packages/node` `npm.cmd run build:wasm`, `npm.cmd test` (`8 passed, 0 failed`), and `npm.cmd pack --dry-run` (`10 files, 60.8 kB`, including `pkg/secure_my_env_wasm_bg.wasm` and `pkg/secure_my_env_wasm.js`).
+
 ### Remove Unsupported `--release` Flag from `maturin publish`
 - Removed `--release` from `publish-pypi` `args` in [.github/workflows/release.yml](.github/workflows/release.yml) because `maturin publish` (`v1.16.0`) builds release artifacts by default and rejects `--release`.
 - **Checks:** `npx.cmd --yes js-yaml .github/workflows/release.yml` (`YAML_OK`).

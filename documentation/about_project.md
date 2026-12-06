@@ -172,6 +172,7 @@ secure-my-env/
 │   └── codebase_map.md
 └── packages/
     ├── node/
+    │   ├── .npmignore
     │   ├── README.md
     │   ├── bin/
     │   │   └── secure-my-env.js
