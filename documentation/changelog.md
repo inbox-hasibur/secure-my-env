@@ -6,6 +6,11 @@ All notable repository milestones, changes, fixes, and verification results are 
 
 ## 2026-12-06
 
+### VS Code Marketplace OIDC Trusted Publishing
+- Updated `publish-vscode` in [.github/workflows/release.yml](.github/workflows/release.yml) to use GitHub OIDC Trusted Publishing (`permissions: contents: read, id-token: write` and `npx --yes @vscode/vsce@^4 publish --oidc --no-dependencies`), removing the Azure DevOps `VSCE_PAT` dependency.
+- Synced [documentation/codebase_map.md](documentation/codebase_map.md).
+- **Checks:** `npx.cmd --yes @vscode/vsce@^4 --version` (`4.1.1`) and YAML syntax check (`YAML_OK`).
+
 ### Light-Mode Showcase Terminal & `crates.io` Publish Version Fix
 - Updated the right-hand terminal panel in [assets/showcase.svg](assets/showcase.svg) to crisp light/white mode (`#ffffff` background, `#f8fafc` window chrome, high-contrast slate/blue/emerald terminal output) to match the light-mode IDE sidebar.
 - Added explicit `version = "0.1.0"` alongside `path = "../secure-my-env-core"` in [crates/secure-my-env-cli/Cargo.toml](crates/secure-my-env-cli/Cargo.toml) so `cargo package` / `cargo publish -p secure-my-env-cli` satisfies crates.io dependency version requirements.

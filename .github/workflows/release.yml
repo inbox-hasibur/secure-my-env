@@ -120,37 +120,27 @@ jobs:
   publish-vscode:
     name: Publish to VS Code Marketplace
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     steps:
-      - name: Check VSCE_PAT
-        id: auth
-        env:
-          HAS_TOKEN: ${{ secrets.VSCE_PAT != '' }}
-        run: echo "enabled=$HAS_TOKEN" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
-        if: steps.auth.outputs.enabled == 'true'
       - uses: actions/setup-node@v4
-        if: steps.auth.outputs.enabled == 'true'
         with:
           node-version: "22"
       - uses: dtolnay/rust-toolchain@stable
-        if: steps.auth.outputs.enabled == 'true'
         with:
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
-        if: steps.auth.outputs.enabled == 'true'
       - name: Install wasm-pack
-        if: steps.auth.outputs.enabled == 'true'
         run: npm install -g wasm-pack
-      - name: Build & publish to VS Code Marketplace
-        if: steps.auth.outputs.enabled == 'true'
+      - name: Build & publish to VS Code Marketplace (OIDC)
         working-directory: packages/vscode
-        env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
         run: |
           npm ci
           npm run build:wasm
           npm run build
-          npx @vscode/vsce publish --no-dependencies
+          npx --yes @vscode/vsce@^4 publish --oidc --no-dependencies
 
   publish-openvsx:
     name: Publish to Open VSX Registry
