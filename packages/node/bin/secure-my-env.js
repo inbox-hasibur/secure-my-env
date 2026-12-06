@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 "use strict";
 
+const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const readline = require("node:readline");
 const {
-  PASSPHRASE_TIP,
   applyGitignoreGuard,
   countKeys,
   diffEnv,
@@ -15,6 +15,117 @@ const {
   push,
   version,
 } = require("../src/index.js");
+
+const PASSWORD_TIP =
+  "Password Insight: Use a password you always remember (or already trust in a password manager) — lost passwords cannot be recovered.";
+
+function detectEnvFilePath(dir = ".") {
+  for (const name of [".env", ".env.local"]) {
+    const candidate = path.join(dir, name);
+    if (fs.existsSync(candidate)) {
+      return dir === "." ? name : candidate;
+    }
+  }
+  return dir === "." ? ".env" : path.join(dir, ".env");
+}
+
+function runGit(cwd, args) {
+  return execFileSync("git", args, {
+    cwd,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  }).trim();
+}
+
+function runGitBuffer(cwd, args) {
+  return execFileSync("git", args, { cwd, stdio: ["ignore", "pipe", "pipe"] });
+}
+
+function syncPushToGit(targetFilePath) {
+  const dir = path.dirname(path.resolve(targetFilePath));
+  const encName = path.basename(targetFilePath);
+  try {
+    let insideWorkTree = false;
+    try {
+      insideWorkTree = runGit(dir, ["rev-parse", "--is-inside-work-tree"]) === "true";
+    } catch {
+      insideWorkTree = false;
+    }
+    if (!insideWorkTree) {
+      return { pushed: false };
+    }
+    const remotes = runGit(dir, ["remote"]);
+    if (!remotes) {
+      return { pushed: false };
+    }
+    const targets = [encName];
+    if (fs.existsSync(path.join(dir, ".gitignore"))) {
+      targets.push(".gitignore");
+    }
+    runGit(dir, ["add", "--", ...targets]);
+    const dirty = runGit(dir, ["status", "--porcelain", "--", ...targets]);
+    let committed = false;
+    if (dirty.length > 0) {
+      runGit(dir, ["commit", "--only", "-m", "Pushed", "--", ...targets]);
+      committed = true;
+    }
+    let hasUpstream = false;
+    try {
+      runGit(dir, ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"]);
+      hasUpstream = true;
+    } catch {
+      hasUpstream = false;
+    }
+    if (hasUpstream) {
+      runGit(dir, ["push"]);
+    } else {
+      const list = remotes.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+      const remote = list.includes("origin") ? "origin" : list[0];
+      runGit(dir, ["push", "-u", remote, "HEAD"]);
+    }
+    return { pushed: true, committed };
+  } catch (err) {
+    const msg =
+      err && err.stderr
+        ? String(err.stderr).trim().split(/\r?\n/)[0]
+        : err instanceof Error
+          ? err.message
+          : String(err);
+    return { pushed: false, skippedReason: msg };
+  }
+}
+
+function syncPullFromGit(targetFilePath) {
+  const resolved = path.resolve(targetFilePath);
+  const dir = path.dirname(resolved);
+  const encName = path.basename(resolved);
+  try {
+    if (runGit(dir, ["rev-parse", "--is-inside-work-tree"]) !== "true") {
+      return false;
+    }
+    const upstream = runGit(dir, ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"]);
+    if (!upstream) {
+      return false;
+    }
+    runGit(dir, ["fetch", "--quiet"]);
+    const remoteBytes = runGitBuffer(dir, ["show", `${upstream}:${encName}`]);
+    if (fs.existsSync(resolved)) {
+      const localBytes = fs.readFileSync(resolved);
+      if (localBytes.equals(remoteBytes)) {
+        return false;
+      }
+      const headBytes = runGitBuffer(dir, ["show", `HEAD:${encName}`]);
+      if (!localBytes.equals(headBytes)) {
+        return false;
+      }
+    }
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(resolved, remoteBytes);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 function createStdinLineReader() {
   if (process.stdin.isTTY) {
@@ -152,7 +263,7 @@ function printHelp(subcommand = null) {
   if (normalized === "push") {
     console.log(
       [
-        "Encrypt local .env (or pasted secrets) into commit-safe .env.enc",
+        "Encrypt local .env / .env.local (or pasted secrets) into .env.enc & push to Git",
         "",
         "Usage: secure-my-env push [PASTE] [OPTIONS]",
         "",
@@ -160,11 +271,12 @@ function printHelp(subcommand = null) {
         "  [PASTE]                Optional inline .env content to encrypt directly",
         "",
         "Options:",
-        "  -i, --input <PATH>     Plaintext .env input file (default: .env)",
+        "  -i, --input <PATH>     Plaintext env file (default: .env or .env.local)",
         "  -o, --output <PATH>    Encrypted .env.enc output file (default: .env.enc)",
-        "      --password <PASS>  Supply encryption passphrase directly",
-        "      --password-env <VAR> Read passphrase from environment variable",
+        "      --password <PASS>  Supply encryption password directly",
+        "      --password-env <VAR> Read password from environment variable",
         "      --no-gitignore     Skip checking or updating .gitignore",
+        "      --no-git           Skip committing/pushing .env.enc to Git remote",
         "  -h, --help             Print help",
       ].join("\n")
     );
@@ -174,17 +286,18 @@ function printHelp(subcommand = null) {
   if (normalized === "pull") {
     console.log(
       [
-        "Decrypt .env.enc and create or merge with local .env",
+        "Fetch & decrypt .env.enc and create or merge with local .env / .env.local",
         "",
         "Usage: secure-my-env pull [OPTIONS]",
         "",
         "Options:",
         "  -i, --input <PATH>          Encrypted .env.enc input file (default: .env.enc)",
-        "  -o, --output <PATH>         Target .env output file (default: .env)",
+        "  -o, --output <PATH>         Target env output file (default: .env or .env.local)",
         "  -s, --strategy <STRATEGY>   Conflict strategy: merge | overwrite | skip",
-        "      --password <PASS>       Supply decryption passphrase directly",
-        "      --password-env <VAR>    Read passphrase from environment variable",
+        "      --password <PASS>       Supply decryption password directly",
+        "      --password-env <VAR>    Read password from environment variable",
         "      --no-gitignore          Skip checking or updating .gitignore",
+        "      --no-git                Skip fetching remote .env.enc from Git",
         "  -h, --help                  Print help",
       ].join("\n")
     );
@@ -198,8 +311,8 @@ function printHelp(subcommand = null) {
       "Usage: secure-my-env <COMMAND>",
       "",
       "Commands:",
-      "  push   Encrypt local .env (or pasted secrets) into commit-safe .env.enc",
-      "  pull   Decrypt .env.enc and create or merge with local .env",
+      "  push   Encrypt local .env / .env.local (or pasted secrets) & push to Git",
+      "  pull   Fetch & decrypt .env.enc and create or merge with local .env / .env.local",
       "",
       "Options:",
       "  -h, --help     Print help",
@@ -225,12 +338,13 @@ function parseCliArgs(argv) {
   const opts = {
     command,
     paste: undefined,
-    input: command === "push" ? ".env" : ".env.enc",
-    output: command === "push" ? ".env.enc" : ".env",
+    input: command === "push" ? detectEnvFilePath(".") : ".env.enc",
+    output: command === "push" ? ".env.enc" : detectEnvFilePath("."),
     strategy: undefined,
     password: undefined,
     passwordEnv: undefined,
     noGitignore: false,
+    noGit: false,
   };
 
   const positionals = [];
@@ -254,6 +368,8 @@ function parseCliArgs(argv) {
       opts.passwordEnv = nextValue();
     } else if (arg === "--no-gitignore") {
       opts.noGitignore = true;
+    } else if (arg === "--no-git") {
+      opts.noGit = true;
     } else if (command === "pull" && (arg === "-s" || arg === "--strategy")) {
       const value = nextValue().trim().toLowerCase();
       if (value !== "merge" && value !== "overwrite" && value !== "skip") {
@@ -286,7 +402,7 @@ function parseCliArgs(argv) {
 async function resolvePassphrase(opts, confirm, reader) {
   if (opts.password !== undefined) {
     if (opts.password.length === 0) {
-      throw new Error("passphrase must not be empty");
+      throw new Error("password must not be empty");
     }
     return opts.password;
   }
@@ -303,21 +419,21 @@ async function resolvePassphrase(opts, confirm, reader) {
   }
 
   if (confirm) {
-    console.log(PASSPHRASE_TIP);
-    const first = await promptMaskedPassphrase("Passphrase: ", reader);
+    console.log(PASSWORD_TIP);
+    const first = await promptMaskedPassphrase("Password: ", reader);
     if (!first) {
-      throw new Error("passphrase must not be empty");
+      throw new Error("password must not be empty");
     }
-    const second = await promptMaskedPassphrase("Confirm passphrase: ", reader);
+    const second = await promptMaskedPassphrase("Confirm password: ", reader);
     if (first !== second) {
-      throw new Error("passphrases do not match");
+      throw new Error("passwords do not match");
     }
     return first;
   }
 
-  const pass = await promptMaskedPassphrase("Passphrase: ", reader);
+  const pass = await promptMaskedPassphrase("Password: ", reader);
   if (!pass) {
-    throw new Error("passphrase must not be empty");
+    throw new Error("password must not be empty");
   }
   return pass;
 }
@@ -393,10 +509,21 @@ async function runPush(opts, reader) {
   fs.writeFileSync(opts.output, encrypted);
 
   const giStatus = formatGitignoreStatus(opts.output, opts.noGitignore);
-  console.log(`Pushed ${keyCount} key(s) -> ${opts.output} (.gitignore: ${giStatus})`);
+  const gitRes = opts.noGit ? { pushed: false } : syncPushToGit(opts.output);
+  const gitNote = gitRes.pushed
+    ? gitRes.committed
+      ? ', git: pushed commit "Pushed"'
+      : ", git: pushed"
+    : gitRes.skippedReason
+      ? `, git: skipped (${gitRes.skippedReason})`
+      : "";
+  console.log(`Pushed ${keyCount} key(s) -> ${opts.output} (.gitignore: ${giStatus}${gitNote})`);
 }
 
 async function runPull(opts, reader) {
+  if (!opts.noGit) {
+    syncPullFromGit(opts.input);
+  }
   if (!fs.existsSync(opts.input)) {
     throw new Error(`encrypted file '${opts.input}' not found (run \`secure-my-env push\` first)`);
   }

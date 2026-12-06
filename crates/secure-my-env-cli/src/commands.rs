@@ -4,14 +4,27 @@ use std::{
     fs,
     io::{self, BufRead, ErrorKind},
     path::{Path, PathBuf},
+    process::Command,
 };
 
 use clap::{Args, ValueEnum};
 use dialoguer::{Confirm, Select};
 use secure_my_env_core::{
-    MergeStrategy, PASSPHRASE_TIP, Zeroizing, diff_env, ensure_gitignore_rules, merge_env,
-    normalize_pasted_env, parse_env, pull, push,
+    MergeStrategy, Zeroizing, diff_env, ensure_gitignore_rules, merge_env, normalize_pasted_env,
+    parse_env, pull, push,
 };
+
+const PASSWORD_TIP: &str = "Password Insight: Use a password you always remember (or already trust in a password manager) — lost passwords cannot be recovered.";
+
+fn detect_env_file() -> PathBuf {
+    for candidate in [".env", ".env.local"] {
+        let p = PathBuf::from(candidate);
+        if p.exists() {
+            return p;
+        }
+    }
+    PathBuf::from(".env")
+}
 
 /// Arguments for `secure-my-env push`.
 #[derive(Debug, Args)]
@@ -20,25 +33,29 @@ pub struct PushArgs {
     #[arg(value_name = "PASTE")]
     pub paste: Option<String>,
 
-    /// Path to the plaintext `.env` input file.
-    #[arg(short, long, default_value = ".env", value_name = "PATH")]
-    pub input: PathBuf,
+    /// Path to the plaintext env input file (defaults to `.env` or `.env.local`).
+    #[arg(short, long, value_name = "PATH")]
+    pub input: Option<PathBuf>,
 
     /// Path to write the encrypted `.env.enc` output file.
     #[arg(short, long, default_value = ".env.enc", value_name = "PATH")]
     pub output: PathBuf,
 
-    /// Supply the encryption passphrase directly (useful for automation/CI).
+    /// Supply the encryption password directly (useful for automation/CI).
     #[arg(long, value_name = "PASS", conflicts_with = "password_env")]
     pub password: Option<String>,
 
-    /// Read the encryption passphrase from the named environment variable.
+    /// Read the encryption password from the named environment variable.
     #[arg(long, value_name = "ENV_VAR")]
     pub password_env: Option<String>,
 
     /// Skip checking or updating `.gitignore` in the output directory.
     #[arg(long)]
     pub no_gitignore: bool,
+
+    /// Skip committing and pushing `.env.enc` to Git remote.
+    #[arg(long)]
+    pub no_git: bool,
 }
 
 /// Strategy flag for `secure-my-env pull`.
@@ -69,31 +86,35 @@ pub struct PullArgs {
     #[arg(short, long, default_value = ".env.enc", value_name = "PATH")]
     pub input: PathBuf,
 
-    /// Path to write or merge the decrypted `.env` file.
-    #[arg(short, long, default_value = ".env", value_name = "PATH")]
-    pub output: PathBuf,
+    /// Path to write or merge the decrypted env file (defaults to `.env` or `.env.local`).
+    #[arg(short, long, value_name = "PATH")]
+    pub output: Option<PathBuf>,
 
-    /// Non-interactive conflict strategy when local `.env` already exists.
+    /// Non-interactive conflict strategy when local env file already exists.
     #[arg(short, long, value_enum)]
     pub strategy: Option<CliStrategy>,
 
-    /// Supply the decryption passphrase directly (useful for automation/CI).
+    /// Supply the decryption password directly (useful for automation/CI).
     #[arg(long, value_name = "PASS", conflicts_with = "password_env")]
     pub password: Option<String>,
 
-    /// Read the decryption passphrase from the named environment variable.
+    /// Read the decryption password from the named environment variable.
     #[arg(long, value_name = "ENV_VAR")]
     pub password_env: Option<String>,
 
     /// Skip checking or updating `.gitignore` in the output directory.
     #[arg(long)]
     pub no_gitignore: bool,
+
+    /// Skip fetching remote `.env.enc` from Git.
+    #[arg(long)]
+    pub no_git: bool,
 }
 
 /// Executes `secure-my-env push`.
 ///
 /// # Errors
-/// Returns a user-facing error message if input resolution, passphrase input,
+/// Returns a user-facing error message if input resolution, password input,
 /// encryption, or file writes fail.
 pub fn run_push(args: PushArgs) -> Result<(), String> {
     let content = resolve_push_input(&args)?;
@@ -113,8 +134,14 @@ pub fn run_push(args: PushArgs) -> Result<(), String> {
         apply_gitignore_guard(&args.output)?
     };
 
+    let git_note = if args.no_git {
+        String::new()
+    } else {
+        sync_push_to_git(&args.output)
+    };
+
     println!(
-        "Pushed {key_count} key(s) -> {} (.gitignore: {gitignore_status})",
+        "Pushed {key_count} key(s) -> {} (.gitignore: {gitignore_status}{git_note})",
         args.output.display()
     );
     Ok(())
@@ -126,6 +153,10 @@ pub fn run_push(args: PushArgs) -> Result<(), String> {
 /// Returns a user-facing error message if the encrypted file is missing,
 /// decryption fails, or file writes fail.
 pub fn run_pull(args: PullArgs) -> Result<(), String> {
+    if !args.no_git {
+        sync_pull_from_git(&args.input);
+    }
+
     let encrypted = match fs::read(&args.input) {
         Ok(bytes) => bytes,
         Err(err) if err.kind() == ErrorKind::NotFound => {
@@ -149,15 +180,16 @@ pub fn run_pull(args: PullArgs) -> Result<(), String> {
     )?;
     let incoming = pull(&encrypted, &passphrase).map_err(|err| err.to_string())?;
 
-    let summary_action = if args.output.exists() {
-        let local_raw = fs::read_to_string(&args.output)
-            .map_err(|err| format!("failed to read '{}': {err}", args.output.display()))?;
+    let output_path = args.output.unwrap_or_else(detect_env_file);
+    let summary_action = if output_path.exists() {
+        let local_raw = fs::read_to_string(&output_path)
+            .map_err(|err| format!("failed to read '{}': {err}", output_path.display()))?;
         let local = Zeroizing::new(local_raw);
 
         let diff = diff_env(&local, &incoming);
         println!(
             "Existing {} detected: +{} new, ~{} conflicting, ={} unchanged",
-            args.output.display(),
+            output_path.display(),
             diff.added.len(),
             diff.conflicting.len(),
             diff.unchanged.len()
@@ -170,7 +202,7 @@ pub fn run_pull(args: PullArgs) -> Result<(), String> {
 
         let merged = merge_env(&local, &incoming, strategy);
         if merged.applied {
-            write_bytes_ensuring_parent(&args.output, merged.content.as_bytes())?;
+            write_bytes_ensuring_parent(&output_path, merged.content.as_bytes())?;
         }
 
         match strategy {
@@ -183,20 +215,20 @@ pub fn run_pull(args: PullArgs) -> Result<(), String> {
         }
     } else {
         let key_count = parse_env(&incoming).keys().len();
-        write_bytes_ensuring_parent(&args.output, incoming.as_bytes())?;
+        write_bytes_ensuring_parent(&output_path, incoming.as_bytes())?;
         format!("created ({key_count} key(s))")
     };
 
     let gitignore_status = if args.no_gitignore {
         "skipped (--no-gitignore)".to_string()
     } else {
-        apply_gitignore_guard(&args.output)?
+        apply_gitignore_guard(&output_path)?
     };
 
     println!(
         "Pulled {} -> {} [{summary_action}] (.gitignore: {gitignore_status})",
         args.input.display(),
-        args.output.display()
+        output_path.display()
     );
     Ok(())
 }
@@ -210,16 +242,17 @@ fn resolve_push_input(args: &PushArgs) -> Result<Zeroizing<String>, String> {
         return Ok(normalized);
     }
 
-    if args.input.exists() {
-        let raw = fs::read_to_string(&args.input)
-            .map_err(|err| format!("failed to read '{}': {err}", args.input.display()))?;
+    let input_path = args.input.clone().unwrap_or_else(detect_env_file);
+    if input_path.exists() {
+        let raw = fs::read_to_string(&input_path)
+            .map_err(|err| format!("failed to read '{}': {err}", input_path.display()))?;
         return Ok(Zeroizing::new(raw));
     }
 
     let wants_paste = Confirm::new()
         .with_prompt(format!(
             "No '{}' found. Paste .env content interactively now?",
-            args.input.display()
+            input_path.display()
         ))
         .default(true)
         .interact()
@@ -228,7 +261,7 @@ fn resolve_push_input(args: &PushArgs) -> Result<Zeroizing<String>, String> {
     if !wants_paste {
         return Err(format!(
             "aborted: '{}' does not exist and no pasted input was provided",
-            args.input.display()
+            input_path.display()
         ));
     }
 
@@ -276,32 +309,181 @@ fn resolve_passphrase(
     }
 
     if confirm {
-        println!("{PASSPHRASE_TIP}");
+        println!("{PASSWORD_TIP}");
         let first = Zeroizing::new(
-            rpassword::prompt_password("Passphrase: ")
-                .map_err(|err| format!("failed to read passphrase: {err}"))?,
+            rpassword::prompt_password("Password: ")
+                .map_err(|err| format!("failed to read password: {err}"))?,
         );
         if first.is_empty() {
-            return Err("passphrase must not be empty".to_string());
+            return Err("password must not be empty".to_string());
         }
         let second = Zeroizing::new(
-            rpassword::prompt_password("Confirm passphrase: ")
-                .map_err(|err| format!("failed to read passphrase confirmation: {err}"))?,
+            rpassword::prompt_password("Confirm password: ")
+                .map_err(|err| format!("failed to read password confirmation: {err}"))?,
         );
         if *first != *second {
-            return Err("passphrases do not match".to_string());
+            return Err("passwords do not match".to_string());
         }
         Ok(first)
     } else {
         let pass = Zeroizing::new(
-            rpassword::prompt_password("Passphrase: ")
-                .map_err(|err| format!("failed to read passphrase: {err}"))?,
+            rpassword::prompt_password("Password: ")
+                .map_err(|err| format!("failed to read password: {err}"))?,
         );
         if pass.is_empty() {
-            return Err("passphrase must not be empty".to_string());
+            return Err("password must not be empty".to_string());
         }
         Ok(pass)
     }
+}
+
+fn git_cmd_output(dir: &Path, args: &[&str]) -> Result<Vec<u8>, String> {
+    let out = Command::new("git")
+        .args(args)
+        .current_dir(dir)
+        .output()
+        .map_err(|err| err.to_string())?;
+    if !out.status.success() {
+        let err_text = String::from_utf8_lossy(&out.stderr);
+        let first_line = err_text.trim().lines().next().unwrap_or("git command failed");
+        return Err(first_line.to_string());
+    }
+    Ok(out.stdout)
+}
+
+fn resolve_target_dir_and_name(target_file: &Path) -> (PathBuf, String) {
+    let abs = if target_file.is_absolute() {
+        target_file.to_path_buf()
+    } else {
+        std::env::current_dir()
+            .unwrap_or_else(|_| PathBuf::from("."))
+            .join(target_file)
+    };
+    let dir = abs
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."))
+        .to_path_buf();
+    let name = abs
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or(".env.enc")
+        .to_string();
+    (dir, name)
+}
+
+fn sync_push_to_git(target_file: &Path) -> String {
+    let (dir, enc_name) = resolve_target_dir_and_name(target_file);
+    let inside = git_cmd_output(&dir, &["rev-parse", "--is-inside-work-tree"])
+        .map(|b| String::from_utf8_lossy(&b).trim() == "true")
+        .unwrap_or(false);
+    if !inside {
+        return String::new();
+    }
+    let remotes = match git_cmd_output(&dir, &["remote"]) {
+        Ok(b) => String::from_utf8_lossy(&b).trim().to_string(),
+        Err(_) => return String::new(),
+    };
+    if remotes.is_empty() {
+        return String::new();
+    }
+
+    let mut targets = vec![enc_name.as_str()];
+    let has_gi = dir.join(".gitignore").exists();
+    if has_gi {
+        targets.push(".gitignore");
+    }
+
+    let mut add_args = vec!["add", "--"];
+    add_args.extend_from_slice(&targets);
+    if let Err(err) = git_cmd_output(&dir, &add_args) {
+        return format!(", git: skipped ({err})");
+    }
+
+    let mut status_args = vec!["status", "--porcelain", "--"];
+    status_args.extend_from_slice(&targets);
+    let dirty = match git_cmd_output(&dir, &status_args) {
+        Ok(b) => !String::from_utf8_lossy(&b).trim().is_empty(),
+        Err(_) => false,
+    };
+
+    let mut committed = false;
+    if dirty {
+        let mut commit_args = vec!["commit", "--only", "-m", "Pushed", "--"];
+        commit_args.extend_from_slice(&targets);
+        if let Err(err) = git_cmd_output(&dir, &commit_args) {
+            return format!(", git: skipped ({err})");
+        }
+        committed = true;
+    }
+
+    let has_upstream = git_cmd_output(
+        &dir,
+        &["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"],
+    )
+    .is_ok();
+
+    let push_res = if has_upstream {
+        git_cmd_output(&dir, &["push"])
+    } else {
+        let remote_list: Vec<&str> = remotes.lines().map(str::trim).filter(|s| !s.is_empty()).collect();
+        let remote = if remote_list.contains(&"origin") {
+            "origin"
+        } else {
+            remote_list[0]
+        };
+        git_cmd_output(&dir, &["push", "-u", remote, "HEAD"])
+    };
+
+    match push_res {
+        Ok(_) if committed => ", git: pushed commit \"Pushed\"".to_string(),
+        Ok(_) => ", git: pushed".to_string(),
+        Err(err) => format!(", git: skipped ({err})"),
+    }
+}
+
+fn sync_pull_from_git(target_file: &Path) {
+    let (dir, enc_name) = resolve_target_dir_and_name(target_file);
+    let inside = git_cmd_output(&dir, &["rev-parse", "--is-inside-work-tree"])
+        .map(|b| String::from_utf8_lossy(&b).trim() == "true")
+        .unwrap_or(false);
+    if !inside {
+        return;
+    }
+    let upstream = match git_cmd_output(
+        &dir,
+        &["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"],
+    ) {
+        Ok(b) => String::from_utf8_lossy(&b).trim().to_string(),
+        Err(_) => return,
+    };
+    if upstream.is_empty() || git_cmd_output(&dir, &["fetch", "--quiet"]).is_err() {
+        return;
+    }
+
+    let remote_spec = format!("{upstream}:{enc_name}");
+    let Ok(remote_bytes) = git_cmd_output(&dir, &["show", &remote_spec]) else {
+        return;
+    };
+
+    let target_abs = dir.join(&enc_name);
+    if target_abs.exists() {
+        let Ok(local_bytes) = fs::read(&target_abs) else {
+            return;
+        };
+        if local_bytes == remote_bytes {
+            return;
+        }
+        let head_spec = format!("HEAD:{enc_name}");
+        let Ok(head_bytes) = git_cmd_output(&dir, &["show", &head_spec]) else {
+            return;
+        };
+        if local_bytes != head_bytes {
+            return;
+        }
+    }
+
+    let _ = write_bytes_ensuring_parent(&target_abs, &remote_bytes);
 }
 
 fn prompt_merge_strategy() -> Result<MergeStrategy, String> {
@@ -406,11 +588,12 @@ mod tests {
 
         run_push(PushArgs {
             paste: None,
-            input: env_path,
+            input: Some(env_path),
             output: enc_path.clone(),
             password: Some("cli-test-pass".to_string()),
             password_env: None,
             no_gitignore: false,
+            no_git: true,
         })
         .expect("push from .env file should succeed");
 
@@ -420,11 +603,12 @@ mod tests {
 
         run_pull(PullArgs {
             input: enc_path,
-            output: pulled_path.clone(),
+            output: Some(pulled_path.clone()),
             strategy: None,
             password: Some("cli-test-pass".to_string()),
             password_env: None,
             no_gitignore: false,
+            no_git: true,
         })
         .expect("pull to missing .env should succeed");
 
@@ -443,11 +627,12 @@ mod tests {
 
         run_push(PushArgs {
             paste: Some("PORT=3000\\nNEW_KEY=added_val".to_string()),
-            input: dir.path.join("missing.env"),
+            input: Some(dir.path.join("missing.env")),
             output: enc_path.clone(),
             password: Some("secret-pw".to_string()),
             password_env: None,
             no_gitignore: true,
+            no_git: true,
         })
         .expect("inline paste push should succeed");
 
@@ -458,11 +643,12 @@ mod tests {
         // Wrong password must error without modifying local .env
         let wrong = run_pull(PullArgs {
             input: enc_path.clone(),
-            output: local_path.clone(),
+            output: Some(local_path.clone()),
             strategy: Some(CliStrategy::Overwrite),
             password: Some("wrong-pw".to_string()),
             password_env: None,
             no_gitignore: true,
+            no_git: true,
         });
         assert!(wrong.is_err());
         assert_eq!(fs::read_to_string(&local_path).unwrap(), "# Local\nPORT=9000\n");
@@ -470,11 +656,12 @@ mod tests {
         // Skip strategy preserves local .env
         run_pull(PullArgs {
             input: enc_path.clone(),
-            output: local_path.clone(),
+            output: Some(local_path.clone()),
             strategy: Some(CliStrategy::Skip),
             password: Some("secret-pw".to_string()),
             password_env: None,
             no_gitignore: true,
+            no_git: true,
         })
         .expect("skip strategy should succeed");
         assert_eq!(fs::read_to_string(&local_path).unwrap(), "# Local\nPORT=9000\n");
@@ -482,11 +669,12 @@ mod tests {
         // Merge strategy keeps local PORT=9000 and appends NEW_KEY
         run_pull(PullArgs {
             input: enc_path.clone(),
-            output: local_path.clone(),
+            output: Some(local_path.clone()),
             strategy: Some(CliStrategy::Merge),
             password: Some("secret-pw".to_string()),
             password_env: None,
             no_gitignore: true,
+            no_git: true,
         })
         .expect("merge strategy should succeed");
         assert_eq!(
@@ -497,11 +685,12 @@ mod tests {
         // Overwrite strategy replaces local .env completely
         run_pull(PullArgs {
             input: enc_path,
-            output: local_path.clone(),
+            output: Some(local_path.clone()),
             strategy: Some(CliStrategy::Overwrite),
             password: Some("secret-pw".to_string()),
             password_env: None,
             no_gitignore: true,
+            no_git: true,
         })
         .expect("overwrite strategy should succeed");
         assert_eq!(
@@ -515,11 +704,12 @@ mod tests {
         let dir = TempDir::new("missing_enc");
         let err = run_pull(PullArgs {
             input: dir.path.join("does_not_exist.env.enc"),
-            output: dir.path.join(".env"),
+            output: Some(dir.path.join(".env")),
             strategy: None,
             password: Some("pw".to_string()),
             password_env: None,
             no_gitignore: true,
+            no_git: true,
         })
         .expect_err("missing .env.enc should return clear error");
         assert!(err.contains("not found"));

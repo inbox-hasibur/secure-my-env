@@ -6,7 +6,7 @@ import {
   quickMenuCommand,
 } from "./commands";
 import { SecureMyEnvSidebarProvider } from "./sidebarProvider";
-import { getWorkspaceStatus } from "./workspaceService";
+import { detectEnvFileName, getWorkspaceStatus } from "./workspaceService";
 
 export * from "./coreBridge";
 export * from "./workspaceService";
@@ -29,8 +29,9 @@ export function activate(context: vscode.ExtensionContext): void {
     }
 
     const status = getWorkspaceStatus(folder.uri.fsPath);
+    const envFile = detectEnvFileName(folder.uri.fsPath);
     const encSummary = status.hasEnvEnc ? `.env.enc (${status.envEncBytes} B)` : "no .env.enc";
-    const envSummary = status.hasEnv ? `.env (${status.envKeyCount} keys)` : "no .env";
+    const envSummary = status.hasEnv ? `${envFile} (${status.envKeyCount} keys)` : `no ${envFile}`;
     const giSummary = status.gitignoreProtected ? ".gitignore ok" : ".gitignore unprotected";
 
     statusBar.text = status.hasEnvEnc ? "$(lock) SecureMyEnv" : "$(unlock) SecureMyEnv";
@@ -45,7 +46,7 @@ export function activate(context: vscode.ExtensionContext): void {
 
   sidebarProvider = new SecureMyEnvSidebarProvider(refreshAll);
 
-  const watcher = vscode.workspace.createFileSystemWatcher("**/{.env,.env.enc,.gitignore}");
+  const watcher = vscode.workspace.createFileSystemWatcher("**/{.env,.env.local,.env.enc,.gitignore}");
   watcher.onDidCreate(refreshAll, undefined, context.subscriptions);
   watcher.onDidChange(refreshAll, undefined, context.subscriptions);
   watcher.onDidDelete(refreshAll, undefined, context.subscriptions);

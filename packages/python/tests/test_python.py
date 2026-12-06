@@ -161,7 +161,7 @@ class TestPythonCli(unittest.TestCase):
                 stdin_text="y\nHOST=localhost\nPORT=5173\nEND\npiped-pw\npiped-pw\n",
             )
             self.assertEqual(inter_res.returncode, 0, inter_res.stderr)
-            self.assertIn("Tip: Use a strong passphrase", inter_res.stdout)
+            self.assertIn("Password Insight:", inter_res.stdout)
 
             # Test strategies + --password-env + wrong passphrase safety
             strat_dir = root / "strategies"

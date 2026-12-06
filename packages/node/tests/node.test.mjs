@@ -154,6 +154,26 @@ describe("Node CLI bin/secure-my-env.js", () => {
     assert.ok(fs.existsSync(path.join(dstDir, ".gitignore")));
   });
 
+  it("auto-reads .env.local when .env is absent", () => {
+    const dir = makeTempDir("cli_env_local");
+    fs.writeFileSync(path.join(dir, ".env.local"), "UPSTASH_REDIS=1\n", "utf8");
+
+    const pushRes = runNodeCli(dir, ["push", "--no-git", "--password", "local-pw"]);
+    assert.equal(pushRes.status, 0, pushRes.stderr);
+    assert.ok(fs.existsSync(path.join(dir, ".env.enc")));
+
+    const pullRes = runNodeCli(dir, [
+      "pull",
+      "--no-git",
+      "--strategy",
+      "overwrite",
+      "--password",
+      "local-pw",
+    ]);
+    assert.equal(pullRes.status, 0, pullRes.stderr);
+    assert.equal(fs.readFileSync(path.join(dir, ".env.local"), "utf8"), "UPSTASH_REDIS=1\n");
+  });
+
   it("pushes inline paste without local .env and supports piped interactive paste", () => {
     const dir = makeTempDir("cli_paste");
     const inlinePush = runNodeCli(dir, ["push", "A=1\\nB=2", "--password", "paste-pw"]);
@@ -171,7 +191,7 @@ describe("Node CLI bin/secure-my-env.js", () => {
       input: "y\nHOST=localhost\nPORT=5173\nEND\npiped-pw\npiped-pw\n",
     });
     assert.equal(interactivePush.status, 0, interactivePush.stderr);
-    assert.match(interactivePush.stdout, /Tip: Use a strong passphrase/);
+    assert.match(interactivePush.stdout, /Password Insight:/);
 
     const verifyPull = runNodeCli(interactiveDir, ["pull", "--password", "piped-pw"]);
     assert.equal(verifyPull.status, 0, verifyPull.stderr);

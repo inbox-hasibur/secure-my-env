@@ -92,33 +92,34 @@ Every packed `.env.enc` file uses a compact, deterministic, self-identifying bin
 ### 4.1 Auto-Read + Copy-Paste Fallback (`push`)
 
 1. **Auto-Read Mode (Default):**
-   - When `secure-my-env push` runs (CLI or VS Code), `secure-my-env` checks for `.env` in the workspace/current directory.
-   - If `.env` exists and is non-empty, it reads the file directly, runs the `.gitignore` safety guard, prompts for a passphrase, and writes `.env.enc`.
+   - When `secure-my-env push` runs (CLI or VS Code), `secure-my-env` auto-detects `.env` or `.env.local` in the workspace/current directory.
+   - If present and non-empty, it reads the file directly, runs the `.gitignore` safety guard, prompts for an encryption **Password**, writes `.env.enc`, and stages/commits ONLY `.env.enc` and `.gitignore` (`git commit --only -m "Pushed"`) + pushes to the Git remote if configured.
 2. **Copy-Paste Fallback Mode:**
-   - **CLI:** Users can pass raw `.env` text directly (`secure-my-env push "PORT=3000\nDATABASE_URL=postgres://..."`), or if `.env` is missing, choose to paste multi-line variables interactively.
-   - **VS Code Extension:** If no `.env` file exists when clicking **Push .env** (or when invoking paste mode), VS Code opens a visual multi-line paste prompt/drawer where developers can paste `.env` content directly.
+   - **CLI:** Users can pass raw `.env` text directly (`secure-my-env push "PORT=3000\nDATABASE_URL=postgres://..."`), or if no `.env`/`.env.local` exists, choose to paste multi-line variables interactively.
+   - **VS Code Extension:** If no `.env` or `.env.local` file exists when clicking **Push** (or when invoking paste mode), VS Code opens a visual multi-line paste drawer where developers can paste secrets directly.
    - Pasted input is validated/normalized by the `.env` parser before encryption.
 
 ### 4.2 Interactive Merge Conflict Resolution (`pull`)
 
 When running `secure-my-env pull` (or legacy alias `unpack`):
 
-1. **No local `.env` exists:** Decrypts `.env.enc` and writes `.env` cleanly after verifying `.gitignore` protection.
-2. **Local `.env` already exists:**
-   - `secure-my-env-core` parses both the local `.env` and the decrypted `.env.enc` into key/entry ASTs.
+1. **Git Remote Sync:** If inside a Git repository with an upstream branch, `pull` quietly runs `git fetch` and updates local `.env.enc` from upstream without touching other code files.
+2. **No local `.env` / `.env.local` exists:** Decrypts `.env.enc` and writes `.env` cleanly after verifying `.gitignore` protection.
+3. **Local `.env` / `.env.local` already exists:**
+   - `secure-my-env-core` parses both the local file and the decrypted `.env.enc` into key/entry ASTs.
    - Computes key-level differences: new keys in `.env.enc`, matching keys, and conflicting keys with different local values.
    - Prompts the user to choose one action:
-     - **Overwrite:** Replace local `.env` completely with the decrypted `.env.enc` payload.
+     - **Overwrite:** Replace local env file completely with the decrypted `.env.enc` payload.
      - **Merge (Add New Keys Only):** Preserve all existing local keys, values, and comments untouched; append only keys present in `.env.enc` that are missing locally.
-     - **Skip:** Cancel writing to `.env` and leave local files untouched.
+     - **Skip:** Cancel writing and leave local files untouched.
 
-### 4.3 Passphrase Reminder UX
+### 4.3 Password Insight UX
 
-Before prompting for a passphrase during `push`, both the CLI and VS Code extension display a concise reminder:
+Before prompting for a password during `push`, both the CLI and VS Code extension display a highlighted reminder:
 
-> *Tip: Use a strong passphrase you can reliably remember (or save it in a password manager). `secure-my-env` encrypts 100% locally — lost passphrases cannot be recovered.*
+> **Password Insight:** Use a password you **always remember** (or already trust in a password manager) — lost passwords cannot be recovered.
 
-During `push`, the user is asked to enter and confirm the passphrase (masked input) to prevent accidental typos before creating `.env.enc`.
+During `push`, the user is asked to enter and confirm the password (masked input) to prevent accidental typos before creating `.env.enc`.
 
 ---
 

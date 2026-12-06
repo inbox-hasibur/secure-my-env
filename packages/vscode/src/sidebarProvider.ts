@@ -1,8 +1,13 @@
 import * as crypto from "node:crypto";
 import * as vscode from "vscode";
 import { pullCommand, pushCommand, pushPasteCommand } from "./commands";
-import { PASSPHRASE_TIP } from "./coreBridge";
-import { WorkspaceStatus, getWorkspaceStatus } from "./workspaceService";
+import { PASSWORD_TIP } from "./coreBridge";
+import {
+  WorkspaceStatus,
+  detectEnvFileName,
+  getWorkspaceStatus,
+  hasGitRemote,
+} from "./workspaceService";
 
 export interface SidebarFeedback {
   kind: "success" | "error";
@@ -13,6 +18,8 @@ export interface SidebarRenderParams {
   nonce: string;
   status: WorkspaceStatus | null;
   passphraseTip: string;
+  envFileName?: string;
+  hasGitRemote?: boolean;
   feedback?: SidebarFeedback | null;
   openPasteDrawer?: boolean;
 }
@@ -44,6 +51,8 @@ export function renderSidebarHtml(params: SidebarRenderParams): string {
   const safeNonce = escapeHtml(params.nonce);
   const safeTip = escapeHtml(params.passphraseTip);
   const status = params.status;
+  const envFileName = params.envFileName || ".env";
+  const safeEnvName = escapeHtml(envFileName);
 
   const envValue = status
     ? status.hasEnv
@@ -66,11 +75,11 @@ export function renderSidebarHtml(params: SidebarRenderParams): string {
     : "No workspace";
   const giTone = status?.gitignoreProtected ? "status-ok" : "status-warn";
 
-  const pullDisabledAttr = !status || !status.hasEnvEnc ? "disabled" : "";
-  const pullTitle =
-    !status || !status.hasEnvEnc
-      ? "No .env.enc file found in the active workspace"
-      : "Decrypt .env.enc into .env";
+  const canPull = Boolean(status && (status.hasEnvEnc || params.hasGitRemote));
+  const pullDisabledAttr = !canPull ? "disabled" : "";
+  const pullTitle = !canPull
+    ? "No .env.enc file or Git remote found in the active workspace"
+    : `Fetch & decrypt .env.enc into ${envFileName}`;
 
   const drawerOpenAttr = params.openPasteDrawer ? "" : " hidden";
   const feedbackHtml = params.feedback
@@ -280,11 +289,15 @@ export function renderSidebarHtml(params: SidebarRenderParams): string {
 
     .btn-primary {
       width: 100%;
-      padding: 9px 12px;
+      padding: 9px 10px;
       font-weight: 600;
       color: #ffffff;
       background: var(--brand-blue);
       box-shadow: 0 1px 2px rgba(37, 99, 235, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
     }
 
     .btn-primary:hover:not(:disabled) {
@@ -294,17 +307,91 @@ export function renderSidebarHtml(params: SidebarRenderParams): string {
 
     .btn-secondary {
       width: 100%;
-      padding: 8px 12px;
+      padding: 8px 10px;
       font-weight: 600;
       color: var(--text-primary);
       background: var(--surface-elevated);
       border-color: var(--border-strong);
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
     }
 
     .btn-secondary:hover:not(:disabled) {
       background: var(--surface-card);
       border-color: #94a3b8;
+    }
+
+    .btn-center {
+      justify-content: center;
+    }
+
+    .btn-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .flow-chips {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      flex-wrap: nowrap;
+    }
+
+    .flow-chip {
+      font-family: var(--vscode-editor-font-family), ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.34);
+      color: #ffffff;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .flow-arrow {
+      font-size: 10px;
+      color: rgba(255, 255, 255, 0.85);
+      font-weight: 700;
+    }
+
+    .flow-chip-sec {
+      font-family: var(--vscode-editor-font-family), ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      color: #0f172a;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .flow-arrow-sec {
+      font-size: 10px;
+      color: #64748b;
+      font-weight: 700;
+    }
+
+    .insight-box {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #78350f;
+      font-size: 11px;
+      line-height: 1.45;
+    }
+
+    .insight-box strong {
+      color: #92400e;
+      font-weight: 700;
     }
 
     button:disabled {
@@ -456,7 +543,7 @@ export function renderSidebarHtml(params: SidebarRenderParams): string {
       <h2 class="card-title">Workspace Status</h2>
       <div class="status-list">
         <div class="status-row">
-          <span class="status-label">.env</span>
+          <span class="status-label">${safeEnvName}</span>
           <span class="status-pill ${envTone}">${envValue}</span>
         </div>
         <div class="status-row">
@@ -471,16 +558,29 @@ export function renderSidebarHtml(params: SidebarRenderParams): string {
     </section>
 
     <section class="actions" aria-label="Actions">
-      <button id="pushBtn" class="btn-primary" type="button">Push .env &rarr; .env.enc</button>
-      <button id="pullBtn" class="btn-secondary" type="button" ${pullDisabledAttr} title="${escapeHtml(pullTitle)}">Pull .env.enc &rarr; .env</button>
+      <button id="pushBtn" class="btn-primary" type="button">
+        <span class="btn-label">Push</span>
+        <span class="flow-chips"><span class="chip flow-chip">${safeEnvName}</span><span class="flow-arrow">&rarr;</span><span class="chip flow-chip">.env.enc</span><span class="flow-arrow">&rarr;</span><span class="chip flow-chip">GitHub</span></span>
+      </button>
+      <button id="pullBtn" class="btn-secondary" type="button" ${pullDisabledAttr} title="${escapeHtml(pullTitle)}">
+        <span class="btn-label">Pull</span>
+        <span class="flow-chips"><span class="flow-chip-sec">GitHub</span><span class="flow-arrow-sec">&rarr;</span><span class="flow-chip-sec">.env.enc</span><span class="flow-arrow-sec">&rarr;</span><span class="flow-chip-sec">${safeEnvName}</span></span>
+      </button>
       <button id="togglePasteBtn" class="link-toggle" type="button">Paste .env instead</button>
     </section>
+
+    <div class="insight-box">
+      <strong>Password Insight:</strong> Use a password you <strong>always remember</strong> (or already trust in a password manager) &mdash; lost passwords cannot be recovered.
+    </div>
 
     <section id="pasteDrawer" class="card paste-drawer"${drawerOpenAttr} aria-label="Paste Secrets">
       <p class="drawer-label">Paste environment variables</p>
       <textarea id="pasteInput" placeholder="PORT=3000&#10;API_KEY=..."></textarea>
-      <button id="pushPasteBtn" class="btn-primary" type="button">Push Pasted Secrets</button>
-      <p class="tip">${safeTip}</p>
+      <button id="pushPasteBtn" class="btn-primary btn-center" type="button">
+        <span class="btn-label">Encrypt &amp; Push Pasted</span>
+        <span class="flow-chips"><span class="flow-chip">.env.enc</span><span class="flow-arrow">&rarr;</span><span class="flow-chip">GitHub</span></span>
+      </button>
+      <p class="tip"><strong>${safeTip}</strong></p>
     </section>
 
     <div class="footer-note">100% local &middot; AES-256-GCM</div>
@@ -614,12 +714,16 @@ export class SecureMyEnvSidebarProvider implements vscode.WebviewViewProvider {
 
     const folder = vscode.workspace.workspaceFolders?.[0];
     const status = folder ? getWorkspaceStatus(folder.uri.fsPath) : null;
+    const envFileName = folder ? detectEnvFileName(folder.uri.fsPath) : ".env";
+    const gitRemote = folder ? hasGitRemote(folder.uri.fsPath) : false;
     const nonce = crypto.randomBytes(16).toString("hex");
 
     this.view.webview.html = renderSidebarHtml({
       nonce,
       status,
-      passphraseTip: PASSPHRASE_TIP,
+      envFileName,
+      hasGitRemote: gitRemote,
+      passphraseTip: PASSWORD_TIP,
       feedback: this.feedback,
       openPasteDrawer: this.openPasteDrawer,
     });
@@ -645,7 +749,7 @@ export class SecureMyEnvSidebarProvider implements vscode.WebviewViewProvider {
         this.openPasteDrawer = true;
         this.feedback = {
           kind: "error",
-          message: "No .env file found. Paste your variables below to push .env.enc.",
+          message: "No .env or .env.local file found. Paste your variables below to push.",
         };
         this.postToWebview({ type: "openPaste" });
         this.postToWebview({ type: "feedback", ...this.feedback });

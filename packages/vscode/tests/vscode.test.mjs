@@ -1,5 +1,6 @@
 import { afterEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import Module from "node:module";
 import os from "node:os";
@@ -191,6 +192,47 @@ describe("VS Code workspaceService & coreBridge", () => {
     fs.writeFileSync(path.join(dir, ".env.enc"), pushedByNode);
     const previewByVsCode = ext.previewPull(dir, "shared-pass-2");
     assert.equal(previewByVsCode.decrypted, sample);
+  });
+
+  it("auto-detects .env.local and syncs only .env.enc + .gitignore via Git commit 'Pushed'", () => {
+    const bareDir = makeTempDir("git_bare");
+    const repoA = makeTempDir("git_a");
+    const repoB = makeTempDir("git_b");
+
+    execFileSync("git", ["init", "--bare"], { cwd: bareDir });
+    execFileSync("git", ["clone", bareDir, repoA]);
+    execFileSync("git", ["config", "user.name", "Test"], { cwd: repoA });
+    execFileSync("git", ["config", "user.email", "test@example.com"], { cwd: repoA });
+    fs.writeFileSync(path.join(repoA, "app.js"), "console.log(1);\n", "utf8");
+    execFileSync("git", ["add", "app.js"], { cwd: repoA });
+    execFileSync("git", ["commit", "-m", "init"], { cwd: repoA });
+    execFileSync("git", ["push", "-u", "origin", "HEAD"], { cwd: repoA });
+
+    execFileSync("git", ["clone", bareDir, repoB]);
+
+    // Modify unrelated app.js in repoA; write .env.local (no .env)
+    fs.writeFileSync(path.join(repoA, "app.js"), "console.log('dirty');\n", "utf8");
+    fs.writeFileSync(path.join(repoA, ".env.local"), "NEXT_PUBLIC_APP=quicksend\n", "utf8");
+
+    assert.equal(ext.detectEnvFileName(repoA), ".env.local");
+    ext.pushFromFile(repoA, "memorable-pw");
+    const pushSync = ext.syncPushToGit(repoA);
+    assert.equal(pushSync.pushed, true);
+    assert.equal(pushSync.committed, true);
+
+    const lastMsg = execFileSync("git", ["log", "-1", "--pretty=%s"], { cwd: repoA, encoding: "utf8" }).trim();
+    assert.equal(lastMsg, "Pushed");
+    // Unrelated app.js must remain dirty & uncommitted
+    const dirtyStatus = execFileSync("git", ["status", "--porcelain"], { cwd: repoA, encoding: "utf8" }).trim();
+    assert.equal(dirtyStatus, "M app.js");
+
+    // In repoB with dirty app.js, syncPullFromGit pulls remote .env.enc without touching app.js
+    fs.writeFileSync(path.join(repoB, "app.js"), "console.log('repoB dirty');\n", "utf8");
+    const pullSync = ext.syncPullFromGit(repoB);
+    assert.equal(pullSync.updated, true);
+    const preview = ext.previewPull(repoB, "memorable-pw");
+    assert.equal(preview.decrypted, "NEXT_PUBLIC_APP=quicksend\n");
+    assert.equal(fs.readFileSync(path.join(repoB, "app.js"), "utf8"), "console.log('repoB dirty');\n");
   });
 });
 

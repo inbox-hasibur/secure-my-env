@@ -2,7 +2,7 @@
   "name": "secure-my-env",
   "displayName": "SecureMyEnv",
   "description": "Encrypt .env files into GitHub-safe .env.enc with smart interactive merge",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "incodebd",
   "author": {
     "name": "Incode BD",
@@ -65,7 +65,7 @@
       "explorer/context": [
         {
           "command": "secure-my-env.push",
-          "when": "resourceFilename == .env",
+          "when": "resourceFilename == .env || resourceFilename == .env.local",
           "group": "secure-my-env@1"
         },
         {

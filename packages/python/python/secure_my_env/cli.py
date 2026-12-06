@@ -6,11 +6,11 @@ import argparse
 import getpass
 import os
 from pathlib import Path
+import subprocess
 import sys
 from typing import Sequence
 
 from . import (
-    PASSPHRASE_TIP,
     VERSION,
     apply_gitignore_guard,
     count_keys,
@@ -20,6 +20,98 @@ from . import (
     pull,
     push,
 )
+
+PASSWORD_TIP = (
+    "Password Insight: Use a password you always remember (or already trust in a password manager)"
+    " — lost passwords cannot be recovered."
+)
+
+
+def _detect_env_file() -> str:
+    for name in (".env", ".env.local"):
+        if Path(name).exists():
+            return name
+    return ".env"
+
+
+def _run_git(cwd: Path, args: list[str], *, binary: bool = False) -> bytes | str:
+    proc = subprocess.run(
+        ["git", *args],
+        cwd=str(cwd),
+        capture_output=True,
+        check=True,
+    )
+    return proc.stdout if binary else proc.stdout.decode("utf-8", errors="replace").strip()
+
+
+def _sync_push_to_git(target_path: Path) -> tuple[bool, bool, str | None]:
+    resolved = target_path.resolve()
+    cwd = resolved.parent
+    enc_name = resolved.name
+    try:
+        try:
+            inside = _run_git(cwd, ["rev-parse", "--is-inside-work-tree"]) == "true"
+        except subprocess.CalledProcessError:
+            inside = False
+        if not inside:
+            return (False, False, None)
+        remotes = str(_run_git(cwd, ["remote"]))
+        if not remotes:
+            return (False, False, None)
+        targets = [enc_name]
+        if (cwd / ".gitignore").exists():
+            targets.append(".gitignore")
+        _run_git(cwd, ["add", "--", *targets])
+        dirty = str(_run_git(cwd, ["status", "--porcelain", "--", *targets]))
+        committed = False
+        if dirty:
+            _run_git(cwd, ["commit", "--only", "-m", "Pushed", "--", *targets])
+            committed = True
+        has_upstream = False
+        try:
+            _run_git(cwd, ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"])
+            has_upstream = True
+        except subprocess.CalledProcessError:
+            has_upstream = False
+        if has_upstream:
+            _run_git(cwd, ["push"])
+        else:
+            remote_list = [r.strip() for r in remotes.splitlines() if r.strip()]
+            remote = "origin" if "origin" in remote_list else remote_list[0]
+            _run_git(cwd, ["push", "-u", remote, "HEAD"])
+        return (True, committed, None)
+    except subprocess.CalledProcessError as exc:
+        err = exc.stderr.decode("utf-8", errors="replace").strip().splitlines()
+        return (False, False, err[0] if err else str(exc))
+    except FileNotFoundError:
+        return (False, False, None)
+
+
+def _sync_pull_from_git(target_path: Path) -> bool:
+    resolved = target_path.resolve()
+    cwd = resolved.parent
+    enc_name = resolved.name
+    try:
+        if _run_git(cwd, ["rev-parse", "--is-inside-work-tree"]) != "true":
+            return False
+        upstream = str(_run_git(cwd, ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"]))
+        if not upstream:
+            return False
+        _run_git(cwd, ["fetch", "--quiet"])
+        remote_bytes = _run_git(cwd, ["show", f"{upstream}:{enc_name}"], binary=True)
+        assert isinstance(remote_bytes, bytes)
+        if resolved.exists():
+            local_bytes = resolved.read_bytes()
+            if local_bytes == remote_bytes:
+                return False
+            head_bytes = _run_git(cwd, ["show", f"HEAD:{enc_name}"], binary=True)
+            if local_bytes != head_bytes:
+                return False
+        cwd.mkdir(parents=True, exist_ok=True)
+        resolved.write_bytes(remote_bytes)
+        return True
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return False
 
 
 def _prompt_line(prompt_text: str) -> str:
@@ -43,7 +135,7 @@ def _resolve_passphrase(
 ) -> str:
     if password_flag is not None:
         if not password_flag:
-            raise ValueError("passphrase must not be empty")
+            raise ValueError("password must not be empty")
         return password_flag
 
     if password_env is not None:
@@ -55,18 +147,18 @@ def _resolve_passphrase(
         return value
 
     if confirm:
-        print(PASSPHRASE_TIP)
-        first = _prompt_masked_passphrase("Passphrase: ")
+        print(PASSWORD_TIP)
+        first = _prompt_masked_passphrase("Password: ")
         if not first:
-            raise ValueError("passphrase must not be empty")
-        second = _prompt_masked_passphrase("Confirm passphrase: ")
+            raise ValueError("password must not be empty")
+        second = _prompt_masked_passphrase("Confirm password: ")
         if first != second:
-            raise ValueError("passphrases do not match")
+            raise ValueError("passwords do not match")
         return first
 
-    passphrase = _prompt_masked_passphrase("Passphrase: ")
+    passphrase = _prompt_masked_passphrase("Password: ")
     if not passphrase:
-        raise ValueError("passphrase must not be empty")
+        raise ValueError("password must not be empty")
     return passphrase
 
 
@@ -77,16 +169,17 @@ def _resolve_push_input(args: argparse.Namespace) -> str:
             raise ValueError("pasted .env content is empty")
         return normalized
 
-    in_path = Path(args.input)
+    input_target = args.input or _detect_env_file()
+    in_path = Path(input_target)
     if in_path.exists():
         return in_path.read_bytes().decode("utf-8")
 
     answer = _prompt_line(
-        f"No '{args.input}' found. Paste .env content interactively now? [Y/n]: "
+        f"No '{input_target}' found. Paste .env content interactively now? [Y/n]: "
     ).strip().lower()
     if answer in {"n", "no"}:
         raise ValueError(
-            f"aborted: '{args.input}' does not exist and no pasted input was provided"
+            f"aborted: '{input_target}' does not exist and no pasted input was provided"
         )
 
     print("Paste your .env content below. Type END on its own line (or EOF) when finished:")
@@ -142,12 +235,21 @@ def _run_push(args: argparse.Namespace) -> int:
     out_path.write_bytes(encrypted)
 
     gi_status = _format_gitignore_status(out_path, args.no_gitignore)
-    print(f"Pushed {key_count} key(s) -> {args.output} (.gitignore: {gi_status})")
+    git_note = ""
+    if not args.no_git:
+        pushed, committed, reason = _sync_push_to_git(out_path)
+        if pushed:
+            git_note = ', git: pushed commit "Pushed"' if committed else ", git: pushed"
+        elif reason:
+            git_note = f", git: skipped ({reason})"
+    print(f"Pushed {key_count} key(s) -> {args.output} (.gitignore: {gi_status}{git_note})")
     return 0
 
 
 def _run_pull(args: argparse.Namespace) -> int:
     in_path = Path(args.input)
+    if not args.no_git:
+        _sync_pull_from_git(in_path)
     if not in_path.exists():
         raise FileNotFoundError(
             f"encrypted file '{args.input}' not found (run `secure-my-env push` first)"
@@ -157,12 +259,13 @@ def _run_pull(args: argparse.Namespace) -> int:
     passphrase = _resolve_passphrase(args.password, args.password_env, confirm=False)
     incoming = pull(encrypted, passphrase)
 
-    out_path = Path(args.output)
+    output_target = args.output or _detect_env_file()
+    out_path = Path(output_target)
     if out_path.exists():
         local = out_path.read_bytes().decode("utf-8")
         diff = diff_env(local, incoming)
         print(
-            f"Existing {args.output} detected: +{len(diff['added'])} new, "
+            f"Existing {output_target} detected: +{len(diff['added'])} new, "
             f"~{len(diff['conflicting'])} conflicting, ={len(diff['unchanged'])} unchanged"
         )
         strategy = args.strategy or _prompt_merge_strategy()
@@ -188,7 +291,7 @@ def _run_pull(args: argparse.Namespace) -> int:
         summary_action = f"created ({key_count} key(s))"
 
     gi_status = _format_gitignore_status(out_path, args.no_gitignore)
-    print(f"Pulled {args.input} -> {args.output} [{summary_action}] (.gitignore: {gi_status})")
+    print(f"Pulled {args.input} -> {output_target} [{summary_action}] (.gitignore: {gi_status})")
     return 0
 
 
@@ -213,30 +316,33 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Optional inline .env content to encrypt directly",
     )
     push_parser.add_argument(
-        "-i", "--input", default=".env", help="Plaintext .env input file (default: .env)"
+        "-i", "--input", default=None, help="Plaintext env input file (default: .env or .env.local)"
     )
     push_parser.add_argument(
         "-o", "--output", default=".env.enc", help="Encrypted .env.enc output file (default: .env.enc)"
     )
     push_pass_group = push_parser.add_mutually_exclusive_group()
-    push_pass_group.add_argument("--password", help="Supply encryption passphrase directly")
+    push_pass_group.add_argument("--password", help="Supply encryption password directly")
     push_pass_group.add_argument(
-        "--password-env", help="Read passphrase from environment variable"
+        "--password-env", help="Read password from environment variable"
     )
     push_parser.add_argument(
         "--no-gitignore", action="store_true", help="Skip checking or updating .gitignore"
+    )
+    push_parser.add_argument(
+        "--no-git", action="store_true", help="Skip committing/pushing .env.enc to Git remote"
     )
 
     pull_parser = subparsers.add_parser(
         "pull",
         aliases=["unpack"],
-        help="Decrypt .env.enc and create or merge with local .env",
+        help="Fetch & decrypt .env.enc and create or merge with local .env / .env.local",
     )
     pull_parser.add_argument(
         "-i", "--input", default=".env.enc", help="Encrypted .env.enc input file (default: .env.enc)"
     )
     pull_parser.add_argument(
-        "-o", "--output", default=".env", help="Target .env output file (default: .env)"
+        "-o", "--output", default=None, help="Target env output file (default: .env or .env.local)"
     )
     pull_parser.add_argument(
         "-s",
@@ -246,12 +352,15 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Conflict strategy when local .env exists",
     )
     pull_pass_group = pull_parser.add_mutually_exclusive_group()
-    pull_pass_group.add_argument("--password", help="Supply decryption passphrase directly")
+    pull_pass_group.add_argument("--password", help="Supply decryption password directly")
     pull_pass_group.add_argument(
-        "--password-env", help="Read passphrase from environment variable"
+        "--password-env", help="Read password from environment variable"
     )
     pull_parser.add_argument(
         "--no-gitignore", action="store_true", help="Skip checking or updating .gitignore"
+    )
+    pull_parser.add_argument(
+        "--no-git", action="store_true", help="Skip fetching remote .env.enc from Git"
     )
 
     return parser

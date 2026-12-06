@@ -58,8 +58,12 @@ function loadWasm(): RawWasmModule {
 
 const wasm = loadWasm();
 
-/** User-facing reminder displayed before setting a passphrase during `push`. */
+/** User-facing reminder displayed before setting a password during `push`. */
 export const PASSPHRASE_TIP: string = wasm.passphrase_tip();
+
+/** Password-focused reminder emphasizing using an existing memorable password. */
+export const PASSWORD_TIP =
+  "Tip: Use a memorable password you already trust (or save it in a password manager). Lost passwords cannot be recovered.";
 
 /** Returns the `secure-my-env` core version string. */
 export function version(): string {
