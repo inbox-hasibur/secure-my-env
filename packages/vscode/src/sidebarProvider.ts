@@ -39,7 +39,7 @@ function formatByteSize(bytes: number): string {
   return `${(bytes / 1024).toFixed(1)} KB`;
 }
 
-/** Renders the theme-native HTML/CSS/JS for the SecureMyEnv Activity Bar sidebar webview. */
+/** Renders the light-mode HTML/CSS/JS for the SecureMyEnv Activity Bar sidebar webview. */
 export function renderSidebarHtml(params: SidebarRenderParams): string {
   const safeNonce = escapeHtml(params.nonce);
   const safeTip = escapeHtml(params.passphraseTip);
@@ -88,18 +88,46 @@ export function renderSidebarHtml(params: SidebarRenderParams): string {
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${safeNonce}'; script-src 'nonce-${safeNonce}';" />
   <title>SecureMyEnv</title>
   <style nonce="${safeNonce}">
+    :root {
+      color-scheme: light;
+      --surface-bg: #ffffff;
+      --surface-card: #f8fafc;
+      --surface-elevated: #ffffff;
+      --border-subtle: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --brand-blue: #2563eb;
+      --brand-blue-hover: #1d4ed8;
+      --brand-amber: #f59e0b;
+      --ok-bg: #ecfdf5;
+      --ok-border: #a7f3d0;
+      --ok-text: #047857;
+      --warn-bg: #fffbeb;
+      --warn-border: #fde68a;
+      --warn-text: #b45309;
+      --muted-bg: #f1f5f9;
+      --muted-border: #e2e8f0;
+      --muted-text: #64748b;
+      --err-bg: #fef2f2;
+      --err-border: #fecaca;
+      --err-text: #b91c1c;
+    }
+
     * {
       box-sizing: border-box;
     }
 
     body {
       margin: 0;
-      padding: 12px;
-      color: var(--vscode-foreground);
-      background: var(--vscode-sideBar-background);
-      font-family: var(--vscode-font-family);
+      padding: 14px 12px;
+      color: var(--text-primary);
+      background: var(--surface-bg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", var(--vscode-font-family), sans-serif;
       font-size: 13px;
       line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
     }
 
     .stack {
@@ -108,26 +136,72 @@ export function renderSidebarHtml(params: SidebarRenderParams): string {
       gap: 12px;
     }
 
+    .brand-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 2px 2px 6px 2px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .brand-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .brand-badge {
+      font-family: var(--vscode-editor-font-family), ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--brand-blue);
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 999px;
+      padding: 2px 7px;
+      white-space: nowrap;
+    }
+
     .card {
-      background: var(--vscode-editor-background);
-      border: 1px solid var(--vscode-panel-border);
-      border-radius: 6px;
-      padding: 10px 12px;
+      background: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 12px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
     }
 
     .card-title {
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.04em;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
-      color: var(--vscode-descriptionForeground);
-      margin: 0 0 8px 0;
+      color: var(--text-muted);
+      margin: 0 0 10px 0;
     }
 
     .status-list {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 0;
     }
 
     .status-row {
@@ -135,26 +209,54 @@ export function renderSidebarHtml(params: SidebarRenderParams): string {
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      padding: 6px 0;
       font-size: 12px;
+      border-bottom: 1px solid #eef2f7;
+    }
+
+    .status-row:first-child {
+      padding-top: 0;
+    }
+
+    .status-row:last-child {
+      padding-bottom: 0;
+      border-bottom: none;
     }
 
     .status-label {
-      font-family: var(--vscode-editor-font-family);
-      color: var(--vscode-foreground);
+      font-family: var(--vscode-editor-font-family), ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      white-space: nowrap;
     }
 
     .status-ok {
-      color: var(--vscode-charts-green);
-      font-weight: 500;
+      color: var(--ok-text);
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
     }
 
     .status-warn {
-      color: var(--vscode-charts-orange);
-      font-weight: 500;
+      color: var(--warn-text);
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
     }
 
     .status-muted {
-      color: var(--vscode-descriptionForeground);
+      color: var(--muted-text);
+      background: var(--muted-bg);
+      border-color: var(--muted-border);
     }
 
     .actions {
@@ -164,67 +266,79 @@ export function renderSidebarHtml(params: SidebarRenderParams): string {
     }
 
     button {
-      font-family: var(--vscode-font-family);
-      font-size: 13px;
+      font-family: inherit;
+      font-size: 12.5px;
       border: 1px solid transparent;
-      border-radius: 4px;
+      border-radius: 8px;
       cursor: pointer;
-      transition: background-color 0.1s ease;
+      transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, transform 0.06s ease;
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(0.5px);
     }
 
     .btn-primary {
       width: 100%;
-      padding: 7px 12px;
-      font-weight: 500;
-      color: var(--vscode-button-foreground);
-      background: var(--vscode-button-background);
+      padding: 9px 12px;
+      font-weight: 600;
+      color: #ffffff;
+      background: var(--brand-blue);
+      box-shadow: 0 1px 2px rgba(37, 99, 235, 0.18);
     }
 
     .btn-primary:hover:not(:disabled) {
-      background: var(--vscode-button-hoverBackground);
+      background: var(--brand-blue-hover);
+      box-shadow: 0 2px 5px rgba(37, 99, 235, 0.24);
     }
 
     .btn-secondary {
       width: 100%;
-      padding: 7px 12px;
-      font-weight: 500;
-      color: var(--vscode-button-secondaryForeground);
-      background: var(--vscode-button-secondaryBackground);
+      padding: 8px 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+      background: var(--surface-elevated);
+      border-color: var(--border-strong);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     }
 
     .btn-secondary:hover:not(:disabled) {
-      background: var(--vscode-button-secondaryHoverBackground);
+      background: var(--surface-card);
+      border-color: #94a3b8;
     }
 
     button:disabled {
-      opacity: 0.45;
+      opacity: 0.48;
       cursor: not-allowed;
+      box-shadow: none;
     }
 
     button:focus-visible,
     textarea:focus-visible {
-      outline: 1px solid var(--vscode-focusBorder);
-      outline-offset: 1px;
+      outline: none;
+      border-color: var(--brand-blue);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
     }
 
     .link-toggle {
       align-self: flex-start;
-      padding: 2px 0;
+      padding: 3px 2px;
       background: transparent;
-      color: var(--vscode-descriptionForeground);
+      color: var(--brand-blue);
       font-size: 12px;
-      text-decoration: underline;
+      font-weight: 500;
+      border-radius: 4px;
     }
 
     .link-toggle:hover {
-      color: var(--vscode-foreground);
+      color: var(--brand-blue-hover);
+      text-decoration: underline;
     }
 
     .paste-drawer {
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      padding-top: 4px;
+      gap: 9px;
     }
 
     .paste-drawer[hidden],
@@ -232,24 +346,36 @@ export function renderSidebarHtml(params: SidebarRenderParams): string {
       display: none;
     }
 
+    .drawer-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin: 0;
+    }
+
     textarea {
       width: 100%;
-      min-height: 112px;
+      min-height: 108px;
       resize: vertical;
-      padding: 8px;
-      border-radius: 4px;
-      border: 1px solid var(--vscode-input-border);
-      background: var(--vscode-input-background);
-      color: var(--vscode-input-foreground);
-      font-family: var(--vscode-editor-font-family);
+      padding: 9px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-elevated);
+      color: var(--text-primary);
+      font-family: var(--vscode-editor-font-family), ui-monospace, SFMono-Regular, Consolas, monospace;
       font-size: 12px;
-      line-height: 1.4;
+      line-height: 1.45;
+    }
+
+    textarea::placeholder {
+      color: #94a3b8;
     }
 
     .tip {
       margin: 0;
       font-size: 11px;
-      color: var(--vscode-descriptionForeground);
+      line-height: 1.4;
+      color: var(--text-muted);
     }
 
     .banner {
@@ -258,25 +384,27 @@ export function renderSidebarHtml(params: SidebarRenderParams): string {
       justify-content: space-between;
       gap: 8px;
       padding: 8px 10px;
-      border-radius: 4px;
+      border-radius: 8px;
       font-size: 12px;
-      border: 1px solid var(--vscode-panel-border);
-      background: var(--vscode-editor-background);
+      border: 1px solid var(--border-subtle);
+      background: var(--surface-card);
     }
 
     .banner-success {
-      border-color: var(--vscode-charts-green);
-      color: var(--vscode-foreground);
+      border-color: var(--ok-border);
+      background: var(--ok-bg);
+      color: var(--ok-text);
     }
 
     .banner-error {
-      border-color: var(--vscode-inputValidation-errorBorder);
-      background: var(--vscode-inputValidation-errorBackground);
-      color: var(--vscode-errorForeground);
+      border-color: var(--err-border);
+      background: var(--err-bg);
+      color: var(--err-text);
     }
 
     .banner-text {
       word-break: break-word;
+      font-weight: 500;
     }
 
     .banner-close {
@@ -285,16 +413,43 @@ export function renderSidebarHtml(params: SidebarRenderParams): string {
       padding: 0 4px;
       font-size: 15px;
       line-height: 1;
-      opacity: 0.75;
+      opacity: 0.72;
+      border-radius: 4px;
     }
 
     .banner-close:hover {
       opacity: 1;
     }
+
+    .footer-note {
+      text-align: center;
+      font-size: 10.5px;
+      color: #94a3b8;
+      padding-top: 2px;
+    }
   </style>
 </head>
 <body>
   <div class="stack">
+    <header class="brand-header">
+      <div class="brand-left">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+            <path d="M7.2 10V7.2a4.3 4.3 0 0 1 8.6 0V10" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round"/>
+            <rect x="4" y="9.5" width="14.5" height="11.5" rx="3.2" fill="#f59e0b"/>
+            <circle cx="9.8" cy="14.2" r="1.2" fill="#1e293b"/>
+            <rect x="9.1" y="14.6" width="1.4" height="3" rx="0.7" fill="#1e293b"/>
+            <rect x="11.5" y="11.2" width="10.5" height="5" rx="2.5" fill="#2563eb"/>
+            <circle cx="14.2" cy="13.7" r="0.75" fill="#ffffff"/>
+            <circle cx="16.75" cy="13.7" r="0.75" fill="#ffffff"/>
+            <circle cx="19.3" cy="13.7" r="0.75" fill="#ffffff"/>
+          </svg>
+        </span>
+        <span class="brand-title">SecureMyEnv</span>
+      </div>
+      <span class="brand-badge">Argon2id</span>
+    </header>
+
     ${feedbackHtml}
 
     <section class="card" aria-label="Workspace Status">
@@ -302,15 +457,15 @@ export function renderSidebarHtml(params: SidebarRenderParams): string {
       <div class="status-list">
         <div class="status-row">
           <span class="status-label">.env</span>
-          <span class="${envTone}">${envValue}</span>
+          <span class="status-pill ${envTone}">${envValue}</span>
         </div>
         <div class="status-row">
           <span class="status-label">.env.enc</span>
-          <span class="${encTone}">${encValue}</span>
+          <span class="status-pill ${encTone}">${encValue}</span>
         </div>
         <div class="status-row">
           <span class="status-label">.gitignore</span>
-          <span class="${giTone}">${giValue}</span>
+          <span class="status-pill ${giTone}">${giValue}</span>
         </div>
       </div>
     </section>
@@ -322,10 +477,13 @@ export function renderSidebarHtml(params: SidebarRenderParams): string {
     </section>
 
     <section id="pasteDrawer" class="card paste-drawer"${drawerOpenAttr} aria-label="Paste Secrets">
+      <p class="drawer-label">Paste environment variables</p>
       <textarea id="pasteInput" placeholder="PORT=3000&#10;API_KEY=..."></textarea>
       <button id="pushPasteBtn" class="btn-primary" type="button">Push Pasted Secrets</button>
       <p class="tip">${safeTip}</p>
     </section>
+
+    <div class="footer-note">100% local &middot; AES-256-GCM</div>
   </div>
 
   <script nonce="${safeNonce}">

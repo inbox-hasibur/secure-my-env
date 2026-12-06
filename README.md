@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/logo.svg" width="84" alt="SecureMyEnv Logo" />
+<img src="assets/logo.png" width="92" alt="SecureMyEnv Logo" />
 
 # SecureMyEnv
 

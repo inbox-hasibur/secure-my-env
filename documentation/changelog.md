@@ -4,6 +4,17 @@ All notable repository milestones, changes, fixes, and verification results are 
 
 ---
 
+## 2026-12-06
+
+### Brand Logo, Favicon & Light-Mode Extension UI Refresh
+- Replaced brand logo and icon assets using the new 3D amber-yellow/blue `****` padlock icon: generated centered transparent [assets/logo.png](assets/logo.png) (`512x512`), [assets/favicon.png](assets/favicon.png) (`64x64`), multi-size [assets/favicon.ico](assets/favicon.ico) (`16x16`–`64x64`), and [packages/vscode/media/icon.png](packages/vscode/media/icon.png) (`128x128`), and updated [packages/vscode/media/secure-my-env-icon.svg](packages/vscode/media/secure-my-env-icon.svg) to a matching monochrome Activity Bar silhouette (removed old `assets/logo.svg`).
+- Redesigned [packages/vscode/src/sidebarProvider.ts](packages/vscode/src/sidebarProvider.ts) (`UNLOCK packages/vscode/src/**` authorized by user) into a crisp white/light-mode UI (`#ffffff` canvas, `#f8fafc` status/drawer cards, `#2563eb` primary & `#f59e0b` brand accents, pill status badges, brand header with `Argon2id` badge, and preserved nonce CSP + HTML escaping).
+- Updated [assets/showcase.svg](assets/showcase.svg) (`1200x640`) to showcase the new light-mode IDE sidebar alongside the `secure-my-env` terminal workflow, and updated [README.md](README.md) hero logo to `assets/logo.png`.
+- Synced [documentation/about_project.md](documentation/about_project.md) repository file tree and [documentation/codebase_map.md](documentation/codebase_map.md).
+- **Checks:** `packages/vscode` `npm.cmd run build:wasm`, `npm.cmd ci`, `npm.cmd run typecheck` (`tsc --noEmit`), `npm.cmd run build` (`dist/extension.js` `38.1kb`), `npm.cmd test` (`7 passed, 0 failed`), `npx.cmd vsce package --no-dependencies` (`secure-my-env-0.1.0.vsix`: 9 files, `78.89 KB`), and Python XML/Pillow verification (`SVGS_AND_IMAGES_OK`).
+
+---
+
 ## 2026-12-04
 
 ### Python CI Virtualenv Fix, Copy Alignment & `v0.1.0` Release Tag

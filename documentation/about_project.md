@@ -139,7 +139,9 @@ secure-my-env/
 ├── LICENSE
 ├── README.md
 ├── assets/
-│   ├── logo.svg
+│   ├── favicon.ico
+│   ├── favicon.png
+│   ├── logo.png
 │   └── showcase.svg
 ├── crates/
 │   ├── secure-my-env-cli/

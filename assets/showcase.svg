@@ -1,129 +1,156 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="SecureMyEnv IDE Sidebar and CLI Showcase">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640" role="img" aria-label="SecureMyEnv Light Mode IDE Sidebar and CLI Showcase">
   <defs>
     <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#090d16"/>
-      <stop offset="55%" stop-color="#0d1322"/>
-      <stop offset="100%" stop-color="#090d16"/>
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="55%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#f1f5f9"/>
     </linearGradient>
     <radialGradient id="glowLeft" cx="0.22" cy="0.3" r="0.55">
-      <stop offset="0%" stop-color="#10b981" stop-opacity="0.14"/>
-      <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+      <stop offset="0%" stop-color="#2563eb" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#2563eb" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="glowRight" cx="0.8" cy="0.65" r="0.55">
-      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.12"/>
-      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    <radialGradient id="glowRight" cx="0.82" cy="0.7" r="0.55">
+      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.07"/>
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="primaryBtn" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#10b981"/>
-      <stop offset="100%" stop-color="#059669"/>
-    </linearGradient>
+    <filter id="cardShadow" x="-4%" y="-4%" width="108%" height="110%">
+      <feDropShadow dx="0" dy="6" stdDeviation="12" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
   </defs>
 
-  <!-- Canvas -->
-  <rect width="1200" height="630" rx="20" fill="url(#bgGrad)"/>
-  <rect width="1200" height="630" rx="20" fill="url(#glowLeft)"/>
-  <rect width="1200" height="630" rx="20" fill="url(#glowRight)"/>
-  <rect x="1" y="1" width="1198" height="628" rx="19" fill="none" stroke="#1e293b" stroke-width="2"/>
+  <!-- Light Canvas -->
+  <rect width="1200" height="640" rx="20" fill="url(#bgGrad)"/>
+  <rect width="1200" height="640" rx="20" fill="url(#glowLeft)"/>
+  <rect width="1200" height="640" rx="20" fill="url(#glowRight)"/>
+  <rect x="1" y="1" width="1198" height="638" rx="19" fill="none" stroke="#e2e8f0" stroke-width="2"/>
 
   <!-- Top Header Strip -->
-  <text x="52" y="44" fill="#94a3b8" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="14" font-weight="600" letter-spacing="1.2">SECUREMYENV WORKFLOW PREVIEW</text>
-  <rect x="945" y="26" width="203" height="26" rx="13" fill="#0f172a" stroke="#1e293b"/>
-  <circle cx="964" cy="39" r="4" fill="#34d399"/>
-  <text x="976" y="43" fill="#cbd5e1" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12">Argon2id + AES-256-GCM</text>
+  <text x="48" y="42" fill="#64748b" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="13" font-weight="700" letter-spacing="1.2">SECUREMYENV WORKFLOW PREVIEW</text>
+  <rect x="942" y="24" width="210" height="28" rx="14" fill="#ffffff" stroke="#cbd5e1"/>
+  <circle cx="961" cy="38" r="4" fill="#2563eb"/>
+  <text x="973" y="42" fill="#334155" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" font-weight="600">Argon2id + AES-256-GCM</text>
 
-  <!-- LEFT PANEL: IDE SIDEBAR -->
-  <g transform="translate(52, 68)">
-    <rect width="484" height="516" rx="14" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <!-- LEFT PANEL: LIGHT MODE IDE SIDEBAR -->
+  <g transform="translate(48, 68)" filter="url(#cardShadow)">
+    <rect width="488" height="532" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
 
-    <!-- Activity Bar Strip -->
-    <rect x="0" y="0" width="54" height="516" rx="14" fill="#0b1120"/>
-    <rect x="40" y="0" width="14" height="516" fill="#0b1120"/>
-    <line x1="54" y1="0" x2="54" y2="516" stroke="#1e293b" stroke-width="1"/>
-    <rect x="0" y="24" width="3" height="36" rx="1.5" fill="#34d399"/>
+    <!-- Light Activity Bar Strip -->
+    <rect x="0" y="0" width="52" height="532" rx="14" fill="#f1f5f9"/>
+    <rect x="38" y="0" width="14" height="532" fill="#f1f5f9"/>
+    <line x1="52" y1="0" x2="52" y2="532" stroke="#e2e8f0" stroke-width="1"/>
+    <rect x="0" y="24" width="3.5" height="34" rx="1.75" fill="#2563eb"/>
 
-    <!-- Shield/Lock Icon in Activity Bar -->
-    <g transform="translate(15, 30)" fill="none" stroke="#34d399" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M12 2L4 5.2v5.6c0 5 3.4 9.3 8 10.6 4.6-1.3 8-5.6 8-10.6V5.2L12 2z"/>
-      <rect x="8.8" y="10.8" width="6.4" height="4.8" rx="1.1"/>
-      <path d="M10.1 10.8V9.2a1.9 1.9 0 1 1 3.8 0v1.6"/>
+    <!-- Activity Bar Padlock + Pill Icon -->
+    <g transform="translate(14, 29)" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M7 10V7.2a4.5 4.5 0 0 1 9 0V10"/>
+      <path d="M18 12v-0.2A1.8 1.8 0 0 0 16.2 10H6.5A2.5 2.5 0 0 0 4 12.5v6A2.5 2.5 0 0 0 6.5 21h9a2.5 2.5 0 0 0 2.5-2.5V17"/>
+      <circle cx="9.2" cy="14.6" r="1.1" fill="#2563eb" stroke="none"/>
+      <path d="M9.2 15.5v2.1"/>
+      <rect x="12" y="12" width="10" height="5" rx="2.5"/>
+      <circle cx="14.6" cy="14.5" r="0.65" fill="#2563eb" stroke="none"/>
+      <circle cx="17" cy="14.5" r="0.65" fill="#2563eb" stroke="none"/>
+      <circle cx="19.4" cy="14.5" r="0.65" fill="#2563eb" stroke="none"/>
     </g>
 
-    <!-- Sidebar Header -->
-    <text x="76" y="34" fill="#94a3b8" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" letter-spacing="1.4">SECUREMYENV — SIDEBAR</text>
-    <line x1="54" y1="52" x2="484" y2="52" stroke="#1e293b" stroke-width="1"/>
+    <!-- Brand Header inside Sidebar -->
+    <g transform="translate(72, 16)">
+      <path d="M7.2 10V7.2a4.3 4.3 0 0 1 8.6 0V10" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round"/>
+      <rect x="4" y="9.5" width="14.5" height="11.5" rx="3.2" fill="#f59e0b"/>
+      <circle cx="9.8" cy="14.2" r="1.2" fill="#1e293b"/>
+      <rect x="9.1" y="14.6" width="1.4" height="3" rx="0.7" fill="#1e293b"/>
+      <rect x="11.5" y="11.2" width="10.5" height="5" rx="2.5" fill="#2563eb"/>
+      <circle cx="14.2" cy="13.7" r="0.75" fill="#ffffff"/>
+      <circle cx="16.75" cy="13.7" r="0.75" fill="#ffffff"/>
+      <circle cx="19.3" cy="13.7" r="0.75" fill="#ffffff"/>
+    </g>
+    <text x="102" y="33" fill="#0f172a" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="14" font-weight="700">SecureMyEnv</text>
+    <rect x="398" y="17" width="70" height="22" rx="11" fill="#eff6ff" stroke="#bfdbfe"/>
+    <text x="433" y="32" text-anchor="middle" fill="#2563eb" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="10.5" font-weight="600">Argon2id</text>
+    <line x1="52" y1="52" x2="488" y2="52" stroke="#e2e8f0" stroke-width="1"/>
 
-    <!-- Status Card -->
-    <rect x="74" y="70" width="388" height="124" rx="10" fill="#111c33" stroke="#1e293b" stroke-width="1"/>
-    <text x="92" y="94" fill="#94a3b8" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="11" font-weight="700" letter-spacing="0.9">WORKSPACE STATUS</text>
+    <!-- Workspace Status Card -->
+    <rect x="72" y="68" width="396" height="132" rx="10" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+    <text x="88" y="90" fill="#64748b" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.5" font-weight="700" letter-spacing="0.8">WORKSPACE STATUS</text>
 
-    <text x="92" y="122" fill="#e2e8f0" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="13">.env</text>
-    <text x="444" y="122" text-anchor="end" fill="#34d399" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="13" font-weight="600">Found • 12 keys</text>
+    <!-- Row 1: .env -->
+    <text x="88" y="118" fill="#0f172a" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12.5" font-weight="600">.env</text>
+    <rect x="342" y="103" width="110" height="21" rx="10.5" fill="#ecfdf5" stroke="#a7f3d0"/>
+    <text x="397" y="117" text-anchor="middle" fill="#047857" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="11" font-weight="600">Found • 12 keys</text>
+    <line x1="88" y1="130" x2="452" y2="130" stroke="#eef2f7" stroke-width="1"/>
 
-    <text x="92" y="150" fill="#e2e8f0" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="13">.env.enc</text>
-    <text x="444" y="150" text-anchor="end" fill="#34d399" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="13" font-weight="600">Synced • 1.2 KB</text>
+    <!-- Row 2: .env.enc -->
+    <text x="88" y="150" fill="#0f172a" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12.5" font-weight="600">.env.enc</text>
+    <rect x="348" y="135" width="104" height="21" rx="10.5" fill="#ecfdf5" stroke="#a7f3d0"/>
+    <text x="400" y="149" text-anchor="middle" fill="#047857" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="11" font-weight="600">Ready • 1.2 KB</text>
+    <line x1="88" y1="162" x2="452" y2="162" stroke="#eef2f7" stroke-width="1"/>
 
-    <text x="92" y="178" fill="#e2e8f0" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="13">.gitignore</text>
-    <text x="444" y="178" text-anchor="end" fill="#34d399" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="13" font-weight="600">Protected ✓</text>
+    <!-- Row 3: .gitignore -->
+    <text x="88" y="182" fill="#0f172a" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12.5" font-weight="600">.gitignore</text>
+    <rect x="360" y="167" width="92" height="21" rx="10.5" fill="#ecfdf5" stroke="#a7f3d0"/>
+    <text x="406" y="181" text-anchor="middle" fill="#047857" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="11" font-weight="600">Protected ✓</text>
 
     <!-- Action Buttons -->
-    <rect x="74" y="212" width="388" height="42" rx="8" fill="url(#primaryBtn)"/>
-    <text x="268" y="238" text-anchor="middle" fill="#022c22" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="14" font-weight="700">🔒  Push .env → .env.enc</text>
+    <rect x="72" y="214" width="396" height="40" rx="8" fill="#2563eb"/>
+    <text x="270" y="239" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="13.5" font-weight="600">Push .env → .env.enc</text>
 
-    <rect x="74" y="266" width="388" height="42" rx="8" fill="#1e293b" stroke="#334155"/>
-    <text x="268" y="292" text-anchor="middle" fill="#f1f5f9" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="14" font-weight="600">🔓  Pull .env.enc → .env</text>
+    <rect x="72" y="264" width="396" height="40" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="270" y="289" text-anchor="middle" fill="#0f172a" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="13.5" font-weight="600">Pull .env.enc → .env</text>
 
     <!-- Paste Drawer Preview -->
-    <text x="74" y="334" fill="#94a3b8" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" text-decoration="underline">Paste .env instead</text>
-    <rect x="74" y="346" width="388" height="148" rx="10" fill="#111c33" stroke="#1e293b"/>
-    <rect x="90" y="362" width="356" height="66" rx="6" fill="#090d16" stroke="#334155"/>
-    <text x="102" y="385" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12.5">PORT=3000</text>
-    <text x="102" y="407" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12.5">DATABASE_URL="postgres://••••••••"</text>
-    <rect x="90" y="440" width="356" height="32" rx="6" fill="#1e293b"/>
-    <text x="268" y="461" text-anchor="middle" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12.5" font-weight="600">Push Pasted Secrets</text>
+    <text x="72" y="326" fill="#2563eb" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="500">Paste .env instead</text>
+    <rect x="72" y="338" width="396" height="156" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+    <text x="88" y="359" fill="#475569" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="11" font-weight="600">Paste environment variables</text>
+    <rect x="88" y="369" width="364" height="64" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="100" y="392" fill="#334155" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12">PORT=3000</text>
+    <text x="100" y="414" fill="#64748b" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12">DATABASE_URL="postgres://••••••••"</text>
+    <rect x="88" y="445" width="364" height="35" rx="8" fill="#2563eb"/>
+    <text x="270" y="467" text-anchor="middle" fill="#ffffff" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12.5" font-weight="600">Push Pasted Secrets</text>
+
+    <text x="270" y="516" text-anchor="middle" fill="#94a3b8" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.5">100% local · AES-256-GCM</text>
   </g>
 
   <!-- RIGHT PANEL: TERMINAL WINDOW -->
-  <g transform="translate(566, 68)">
-    <rect width="582" height="516" rx="14" fill="#0b1120" stroke="#1e293b" stroke-width="1.5"/>
+  <g transform="translate(564, 68)" filter="url(#cardShadow)">
+    <rect width="588" height="532" rx="14" fill="#0f172a" stroke="#cbd5e1" stroke-width="1.2"/>
 
     <!-- Window Chrome -->
-    <rect width="582" height="44" rx="14" fill="#0f172a"/>
-    <rect x="0" y="30" width="582" height="14" fill="#0f172a"/>
-    <line x1="0" y1="44" x2="582" y2="44" stroke="#1e293b" stroke-width="1"/>
-    <circle cx="24" cy="22" r="5.5" fill="#ef4444" opacity="0.85"/>
-    <circle cx="44" cy="22" r="5.5" fill="#f59e0b" opacity="0.85"/>
-    <circle cx="64" cy="22" r="5.5" fill="#10b981" opacity="0.85"/>
-    <text x="291" y="26" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12.5">secure-my-env — terminal</text>
+    <rect width="588" height="44" rx="14" fill="#1e293b"/>
+    <rect x="0" y="30" width="588" height="14" fill="#1e293b"/>
+    <line x1="0" y1="44" x2="588" y2="44" stroke="#334155" stroke-width="1"/>
+    <circle cx="24" cy="22" r="5.5" fill="#ef4444"/>
+    <circle cx="44" cy="22" r="5.5" fill="#f59e0b"/>
+    <circle cx="64" cy="22" r="5.5" fill="#10b981"/>
+    <text x="294" y="26" text-anchor="middle" fill="#cbd5e1" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12.5">secure-my-env — terminal</text>
 
     <!-- Terminal Lines -->
     <g font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="14">
       <!-- Push command -->
-      <text x="26" y="84" fill="#34d399" font-weight="700">$</text>
-      <text x="44" y="84" fill="#f8fafc" font-weight="600">secure-my-env push</text>
-      <text x="26" y="112" fill="#94a3b8" font-size="12.5">Tip: Use a strong passphrase you reliably remember.</text>
-      <text x="26" y="138" fill="#cbd5e1">Passphrase: <tspan fill="#64748b">••••••••••••••</tspan></text>
-      <text x="26" y="164" fill="#cbd5e1">Confirm passphrase: <tspan fill="#64748b">••••••••••••••</tspan></text>
-      <text x="26" y="196" fill="#34d399" font-weight="600">✓ Pushed 12 keys into .env.enc (.gitignore protected)</text>
+      <text x="26" y="86" fill="#60a5fa" font-weight="700">$</text>
+      <text x="44" y="86" fill="#f8fafc" font-weight="600">secure-my-env push</text>
+      <text x="26" y="115" fill="#94a3b8" font-size="12.5">Tip: Use a strong passphrase you reliably remember.</text>
+      <text x="26" y="142" fill="#e2e8f0">Passphrase: <tspan fill="#64748b">••••••••••••••</tspan></text>
+      <text x="26" y="168" fill="#e2e8f0">Confirm passphrase: <tspan fill="#64748b">••••••••••••••</tspan></text>
+      <text x="26" y="202" fill="#34d399" font-weight="600">✓ Pushed 12 keys into .env.enc (.gitignore protected)</text>
 
       <!-- Divider -->
-      <line x1="26" y1="224" x2="556" y2="224" stroke="#1e293b" stroke-dasharray="4 4"/>
+      <line x1="26" y1="230" x2="562" y2="230" stroke="#334155" stroke-dasharray="4 4"/>
 
       <!-- Pull command -->
-      <text x="26" y="260" fill="#34d399" font-weight="700">$</text>
-      <text x="44" y="260" fill="#f8fafc" font-weight="600">secure-my-env pull</text>
-      <text x="26" y="288" fill="#cbd5e1">Passphrase: <tspan fill="#64748b">••••••••••••••</tspan></text>
-      <text x="26" y="318" fill="#fbbf24">Existing .env detected (+3 new, ~2 conflicting, =7 unchanged)</text>
+      <text x="26" y="268" fill="#60a5fa" font-weight="700">$</text>
+      <text x="44" y="268" fill="#f8fafc" font-weight="600">secure-my-env pull</text>
+      <text x="26" y="298" fill="#e2e8f0">Passphrase: <tspan fill="#64748b">••••••••••••••</tspan></text>
+      <text x="26" y="330" fill="#fbbf24">Existing .env detected (+3 new, ~2 conflicting, =7 unchanged)</text>
 
-      <text x="26" y="352" fill="#38bdf8" font-weight="600">?</text>
-      <text x="44" y="352" fill="#f8fafc" font-weight="600">Local .env exists — choose merge strategy:</text>
+      <text x="26" y="366" fill="#60a5fa" font-weight="600">?</text>
+      <text x="44" y="366" fill="#f8fafc" font-weight="600">Local .env exists — choose merge strategy:</text>
 
       <!-- Selected option highlight -->
-      <rect x="22" y="366" width="536" height="32" rx="6" fill="#10b981" fill-opacity="0.14" stroke="#10b981" stroke-opacity="0.45"/>
-      <text x="36" y="387" fill="#34d399" font-weight="700">❯  Merge (Add New Keys Only — keep local values)</text>
-      <text x="36" y="420" fill="#94a3b8">   Overwrite (Replace local .env completely)</text>
-      <text x="36" y="446" fill="#94a3b8">   Skip (Leave local .env unchanged)</text>
+      <rect x="22" y="382" width="544" height="34" rx="7" fill="#2563eb" fill-opacity="0.22" stroke="#60a5fa" stroke-opacity="0.55"/>
+      <text x="36" y="404" fill="#93c5fd" font-weight="700">❯  Merge (Add New Keys Only — keep local values)</text>
+      <text x="36" y="438" fill="#94a3b8">   Overwrite (Replace local .env completely)</text>
+      <text x="36" y="466" fill="#94a3b8">   Skip (Leave local .env unchanged)</text>
 
-      <text x="26" y="486" fill="#34d399" font-weight="600">✓ Merged +3 new keys into .env (local values preserved)</text>
+      <text x="26" y="504" fill="#34d399" font-weight="600">✓ Merged +3 new keys into .env (local values preserved)</text>
     </g>
   </g>
 </svg>
