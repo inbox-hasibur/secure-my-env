@@ -118,7 +118,7 @@ jobs:
           MATURIN_PYPI_TOKEN: ${{ secrets.PYPI_API_TOKEN }}
         with:
           command: publish
-          args: --non-interactive --skip-existing --release
+          args: --non-interactive --skip-existing
           target: ${{ matrix.target }}
           manylinux: ${{ matrix.manylinux }}
           working-directory: packages/python
