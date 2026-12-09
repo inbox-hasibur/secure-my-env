@@ -46,3 +46,10 @@ After **EVERY** code change or task execution, the agent **MUST** always:
 
 - Before committing and pushing any change, run the relevant compiler, linter, and test checks for every touched package (e.g., `cargo check --workspace`, `cargo test --workspace`, `cargo clippy --workspace --all-targets`, `npm run lint`, `pytest`, etc.).
 - Never commit broken builds or unverified edits, and report only checks that actually ran after the final edit.
+
+---
+
+## Rule 5 — Unified Version Releases
+
+- Whenever releasing a new version, bump the version consistently across `Cargo.toml`, `crates/secure-my-env-cli/Cargo.toml` (`secure-my-env-core` dependency version), `packages/node/package.json`, `packages/python/Cargo.toml`, `packages/python/pyproject.toml`, `packages/vscode/package.json`, and `packages/vscode/package-lock.json`.
+- After pushing verified commits to `origin main`, also create and push the matching annotated or lightweight Git tag (`git tag vX.Y.Z && git push origin vX.Y.Z`) so `.github/workflows/release.yml` creates the GitHub Release and publishes all 5 registries together.

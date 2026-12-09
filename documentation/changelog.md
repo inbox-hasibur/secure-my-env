@@ -4,6 +4,15 @@ All notable repository milestones, changes, fixes, and verification results are 
 
 ---
 
+## 2026-12-09
+
+### Unified Release Governance Rule & `v0.2.0` Live Public E2E Verification
+- Added **Rule 5 — Unified Version Releases** to [AGENTS.md](AGENTS.md) requiring agents to bump all monorepo manifests together and push the matching `vX.Y.Z` tag so GitHub Releases and all 5 registries update simultaneously.
+- Tagged and pushed `v0.2.0` (`https://github.com/inbox-hasibur/secure-my-env/releases/tag/v0.2.0`) and synced [documentation/codebase_map.md](documentation/codebase_map.md).
+- **Checks:** Live `v0.2.0` public-user E2E verification (`V020_ALL_LIVE_TESTS_OK`): `npx secure-my-env@0.2.0 push` on `.env.local` with 15 dirty files created commit `"Pushed"` while preserving all 15 dirty files (`DIRTY_FILES_LEFT=15`), and `pip install secure-my-env==0.2.0` + `cargo install secure-my-env-cli --version 0.2.0` both fetched and decrypted `.env.enc` across fresh clones cleanly.
+
+---
+
 ## 2026-12-06
 
 ### `v0.2.0` Real-World UX Upgrade: `.env.local`, Git `"Pushed"` Sync, `Password` Insight & Visual Flow Buttons
