@@ -134,16 +134,22 @@ pub fn run_push(args: PushArgs) -> Result<(), String> {
         apply_gitignore_guard(&args.output)?
     };
 
-    let git_note = if args.no_git {
-        String::new()
+    if args.no_git {
+        println!(
+            "Encrypted {key_count} key(s) -> {} (.gitignore: {gitignore_status})",
+            args.output.display()
+        );
+    } else if let Some(msg) = sync_push_to_git(&args.output) {
+        println!(
+            "Encrypted {key_count} key(s) -> {}, {msg} (.gitignore: {gitignore_status})",
+            args.output.display()
+        );
     } else {
-        sync_push_to_git(&args.output)
-    };
-
-    println!(
-        "Pushed {key_count} key(s) -> {} (.gitignore: {gitignore_status}{git_note})",
-        args.output.display()
-    );
+        println!(
+            "Encrypted {key_count} key(s) -> {} (.gitignore: {gitignore_status})",
+            args.output.display()
+        );
+    }
     Ok(())
 }
 
@@ -153,15 +159,17 @@ pub fn run_push(args: PushArgs) -> Result<(), String> {
 /// Returns a user-facing error message if the encrypted file is missing,
 /// decryption fails, or file writes fail.
 pub fn run_pull(args: PullArgs) -> Result<(), String> {
-    if !args.no_git {
-        sync_pull_from_git(&args.input);
-    }
+    let fetched_from_git = if args.no_git {
+        false
+    } else {
+        sync_pull_from_git(&args.input)
+    };
 
     let encrypted = match fs::read(&args.input) {
         Ok(bytes) => bytes,
         Err(err) if err.kind() == ErrorKind::NotFound => {
             return Err(format!(
-                "encrypted file '{}' not found (run `secure-my-env push` first)",
+                "encrypted file '{}' not found locally or on GitHub (run `secure-my-env push` first)",
                 args.input.display()
             ));
         }
@@ -225,6 +233,9 @@ pub fn run_pull(args: PullArgs) -> Result<(), String> {
         apply_gitignore_guard(&output_path)?
     };
 
+    if fetched_from_git {
+        println!("Pulled only .env.enc from GitHub (other repository code untouched).");
+    }
     println!(
         "Pulled {} -> {} [{summary_action}] (.gitignore: {gitignore_status})",
         args.input.display(),
@@ -372,20 +383,20 @@ fn resolve_target_dir_and_name(target_file: &Path) -> (PathBuf, String) {
     (dir, name)
 }
 
-fn sync_push_to_git(target_file: &Path) -> String {
+fn sync_push_to_git(target_file: &Path) -> Option<String> {
     let (dir, enc_name) = resolve_target_dir_and_name(target_file);
     let inside = git_cmd_output(&dir, &["rev-parse", "--is-inside-work-tree"])
         .map(|b| String::from_utf8_lossy(&b).trim() == "true")
         .unwrap_or(false);
     if !inside {
-        return String::new();
+        return None;
     }
     let remotes = match git_cmd_output(&dir, &["remote"]) {
         Ok(b) => String::from_utf8_lossy(&b).trim().to_string(),
-        Err(_) => return String::new(),
+        Err(_) => return None,
     };
     if remotes.is_empty() {
-        return String::new();
+        return None;
     }
 
     let mut targets = vec![enc_name.as_str()];
@@ -397,7 +408,7 @@ fn sync_push_to_git(target_file: &Path) -> String {
     let mut add_args = vec!["add", "--"];
     add_args.extend_from_slice(&targets);
     if let Err(err) = git_cmd_output(&dir, &add_args) {
-        return format!(", git: skipped ({err})");
+        return Some(format!("git push skipped ({err})"));
     }
 
     let mut status_args = vec!["status", "--porcelain", "--"];
@@ -412,7 +423,7 @@ fn sync_push_to_git(target_file: &Path) -> String {
         let mut commit_args = vec!["commit", "--only", "-m", "Pushed", "--"];
         commit_args.extend_from_slice(&targets);
         if let Err(err) = git_cmd_output(&dir, &commit_args) {
-            return format!(", git: skipped ({err})");
+            return Some(format!("git push skipped ({err})"));
         }
         committed = true;
     }
@@ -436,54 +447,73 @@ fn sync_push_to_git(target_file: &Path) -> String {
     };
 
     match push_res {
-        Ok(_) if committed => ", git: pushed commit \"Pushed\"".to_string(),
-        Ok(_) => ", git: pushed".to_string(),
-        Err(err) => format!(", git: skipped ({err})"),
+        Ok(_) if committed => Some("then pushed to GitHub (commit \"Pushed\")".to_string()),
+        Ok(_) => Some("then pushed to GitHub".to_string()),
+        Err(err) => Some(format!("git push skipped ({err})")),
     }
 }
 
-fn sync_pull_from_git(target_file: &Path) {
+fn sync_pull_from_git(target_file: &Path) -> bool {
     let (dir, enc_name) = resolve_target_dir_and_name(target_file);
     let inside = git_cmd_output(&dir, &["rev-parse", "--is-inside-work-tree"])
         .map(|b| String::from_utf8_lossy(&b).trim() == "true")
         .unwrap_or(false);
     if !inside {
-        return;
+        return false;
     }
     let upstream = match git_cmd_output(
         &dir,
         &["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"],
     ) {
         Ok(b) => String::from_utf8_lossy(&b).trim().to_string(),
-        Err(_) => return,
+        Err(_) => {
+            let remotes = git_cmd_output(&dir, &["remote"])
+                .map(|b| String::from_utf8_lossy(&b).trim().to_string())
+                .unwrap_or_default();
+            let list: Vec<&str> = remotes.lines().map(str::trim).filter(|s| !s.is_empty()).collect();
+            if list.is_empty() {
+                String::new()
+            } else {
+                let remote = if list.contains(&"origin") { "origin" } else { list[0] };
+                let branch = git_cmd_output(&dir, &["rev-parse", "--abbrev-ref", "HEAD"])
+                    .map(|b| String::from_utf8_lossy(&b).trim().to_string())
+                    .unwrap_or_default();
+                if !branch.is_empty() && branch != "HEAD" {
+                    format!("{remote}/{branch}")
+                } else {
+                    format!("{remote}/HEAD")
+                }
+            }
+        }
     };
     if upstream.is_empty() || git_cmd_output(&dir, &["fetch", "--quiet"]).is_err() {
-        return;
+        return false;
     }
 
     let remote_spec = format!("{upstream}:{enc_name}");
     let Ok(remote_bytes) = git_cmd_output(&dir, &["show", &remote_spec]) else {
-        return;
+        return false;
     };
 
     let target_abs = dir.join(&enc_name);
     if target_abs.exists() {
         let Ok(local_bytes) = fs::read(&target_abs) else {
-            return;
+            return true;
         };
         if local_bytes == remote_bytes {
-            return;
+            return true;
         }
         let head_spec = format!("HEAD:{enc_name}");
         let Ok(head_bytes) = git_cmd_output(&dir, &["show", &head_spec]) else {
-            return;
+            return true;
         };
         if local_bytes != head_bytes {
-            return;
+            return true;
         }
     }
 
     let _ = write_bytes_ensuring_parent(&target_abs, &remote_bytes);
+    true
 }
 
 fn prompt_merge_strategy() -> Result<MergeStrategy, String> {

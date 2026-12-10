@@ -75,11 +75,11 @@ export function renderSidebarHtml(params: SidebarRenderParams): string {
     : "No workspace";
   const giTone = status?.gitignoreProtected ? "status-ok" : "status-warn";
 
-  const canPull = Boolean(status && (status.hasEnvEnc || params.hasGitRemote));
+  const canPull = Boolean(status);
   const pullDisabledAttr = !canPull ? "disabled" : "";
   const pullTitle = !canPull
-    ? "No .env.enc file or Git remote found in the active workspace"
-    : `Fetch & decrypt .env.enc into ${envFileName}`;
+    ? "Open a workspace folder first"
+    : `Pull only .env.enc from GitHub & decrypt into ${envFileName} (other code untouched)`;
 
   const drawerOpenAttr = params.openPasteDrawer ? "" : " hidden";
   const feedbackHtml = params.feedback
@@ -394,6 +394,13 @@ export function renderSidebarHtml(params: SidebarRenderParams): string {
       font-weight: 700;
     }
 
+    .pull-scope-note {
+      margin: -2px 0 0 0;
+      font-size: 11px;
+      line-height: 1.35;
+      color: var(--text-muted);
+    }
+
     button:disabled {
       opacity: 0.48;
       cursor: not-allowed;
@@ -566,6 +573,7 @@ export function renderSidebarHtml(params: SidebarRenderParams): string {
         <span class="btn-label">Pull</span>
         <span class="flow-chips"><span class="flow-chip-sec">GitHub</span><span class="flow-arrow-sec">&rarr;</span><span class="flow-chip-sec">.env.enc</span><span class="flow-arrow-sec">&rarr;</span><span class="flow-chip-sec">${safeEnvName}</span></span>
       </button>
+      <p class="pull-scope-note">Pull fetches &amp; decrypts <strong>only .env.enc</strong> &mdash; other GitHub code stays untouched.</p>
       <button id="togglePasteBtn" class="link-toggle" type="button">Paste .env instead</button>
     </section>
 

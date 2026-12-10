@@ -100,30 +100,53 @@ function syncPullFromGit(targetFilePath) {
   const dir = path.dirname(resolved);
   const encName = path.basename(resolved);
   try {
-    if (runGit(dir, ["rev-parse", "--is-inside-work-tree"]) !== "true") {
-      return false;
+    let insideWorkTree = false;
+    try {
+      insideWorkTree = runGit(dir, ["rev-parse", "--is-inside-work-tree"]) === "true";
+    } catch {
+      insideWorkTree = false;
     }
-    const upstream = runGit(dir, ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"]);
-    if (!upstream) {
-      return false;
+    if (!insideWorkTree) {
+      return { fetchedFromGit: false, updated: false };
+    }
+    let remoteRef = "";
+    try {
+      remoteRef = runGit(dir, ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"]);
+    } catch {
+      try {
+        const remotes = runGit(dir, ["remote"])
+          .split(/\r?\n/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+        if (remotes.length > 0) {
+          const remote = remotes.includes("origin") ? "origin" : remotes[0];
+          const branch = runGit(dir, ["rev-parse", "--abbrev-ref", "HEAD"]);
+          remoteRef = branch && branch !== "HEAD" ? `${remote}/${branch}` : `${remote}/HEAD`;
+        }
+      } catch {
+        remoteRef = "";
+      }
+    }
+    if (!remoteRef) {
+      return { fetchedFromGit: false, updated: false };
     }
     runGit(dir, ["fetch", "--quiet"]);
-    const remoteBytes = runGitBuffer(dir, ["show", `${upstream}:${encName}`]);
+    const remoteBytes = runGitBuffer(dir, ["show", `${remoteRef}:${encName}`]);
     if (fs.existsSync(resolved)) {
       const localBytes = fs.readFileSync(resolved);
       if (localBytes.equals(remoteBytes)) {
-        return false;
+        return { fetchedFromGit: true, updated: false };
       }
       const headBytes = runGitBuffer(dir, ["show", `HEAD:${encName}`]);
       if (!localBytes.equals(headBytes)) {
-        return false;
+        return { fetchedFromGit: true, updated: false };
       }
     }
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(resolved, remoteBytes);
-    return true;
+    return { fetchedFromGit: true, updated: true };
   } catch {
-    return false;
+    return { fetchedFromGit: false, updated: false };
   }
 }
 
@@ -510,22 +533,25 @@ async function runPush(opts, reader) {
 
   const giStatus = formatGitignoreStatus(opts.output, opts.noGitignore);
   const gitRes = opts.noGit ? { pushed: false } : syncPushToGit(opts.output);
-  const gitNote = gitRes.pushed
-    ? gitRes.committed
-      ? ', git: pushed commit "Pushed"'
-      : ", git: pushed"
-    : gitRes.skippedReason
-      ? `, git: skipped (${gitRes.skippedReason})`
-      : "";
-  console.log(`Pushed ${keyCount} key(s) -> ${opts.output} (.gitignore: ${giStatus}${gitNote})`);
+  if (gitRes.pushed) {
+    const commitSuffix = gitRes.committed ? ', commit "Pushed"' : "";
+    console.log(
+      `Encrypted ${keyCount} key(s) -> ${opts.output}, then pushed to GitHub (.gitignore: ${giStatus}${commitSuffix})`
+    );
+  } else {
+    const gitNote = gitRes.skippedReason ? `, git: skipped (${gitRes.skippedReason})` : "";
+    console.log(`Encrypted ${keyCount} key(s) -> ${opts.output} (.gitignore: ${giStatus}${gitNote})`);
+  }
 }
 
 async function runPull(opts, reader) {
-  if (!opts.noGit) {
-    syncPullFromGit(opts.input);
-  }
+  const gitPull = opts.noGit
+    ? { fetchedFromGit: false, updated: false }
+    : syncPullFromGit(opts.input);
   if (!fs.existsSync(opts.input)) {
-    throw new Error(`encrypted file '${opts.input}' not found (run \`secure-my-env push\` first)`);
+    throw new Error(
+      `encrypted file '${opts.input}' not found locally or on GitHub (run \`secure-my-env push\` first)`
+    );
   }
 
   const encrypted = fs.readFileSync(opts.input);
@@ -564,6 +590,9 @@ async function runPull(opts, reader) {
   }
 
   const giStatus = formatGitignoreStatus(opts.output, opts.noGitignore);
+  if (gitPull.fetchedFromGit) {
+    console.log("Pulled only .env.enc from GitHub (other repository code untouched).");
+  }
   console.log(
     `Pulled ${opts.input} -> ${opts.output} [${summaryAction}] (.gitignore: ${giStatus})`
   );

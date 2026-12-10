@@ -362,7 +362,7 @@ checksum = "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
 
 [[package]]
 name = "secure-my-env-core"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "aes-gcm",
  "argon2",
@@ -373,7 +373,7 @@ dependencies = [
 
 [[package]]
 name = "secure_my_env_py"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "pyo3",
  "secure-my-env-core",

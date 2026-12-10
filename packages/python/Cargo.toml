@@ -1,6 +1,6 @@
 [package]
 name = "secure_my_env_py"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
 rust-version = "1.85"
 authors = ["Incode BD <contact@incodebd.com>"]

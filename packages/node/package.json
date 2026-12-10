@@ -1,6 +1,6 @@
 {
   "name": "secure-my-env",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Encrypted .env sharing and smart diff/merge CLI powered by Rust & WebAssembly",
   "author": "Incode BD <contact@incodebd.com>",
   "license": "MIT",

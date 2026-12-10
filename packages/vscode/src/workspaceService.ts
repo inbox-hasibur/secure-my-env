@@ -28,6 +28,7 @@ export interface GitPushSyncResult {
 }
 
 export interface GitPullSyncResult {
+  fetchedFromGit: boolean;
   updated: boolean;
   reason?: string;
 }
@@ -186,17 +187,37 @@ export function syncPushToGit(workspaceDir: string): GitPushSyncResult {
  */
 export function syncPullFromGit(workspaceDir: string): GitPullSyncResult {
   try {
-    if (runGit(workspaceDir, ["rev-parse", "--is-inside-work-tree"]) !== "true") {
-      return { updated: false, reason: "not a Git repository" };
-    }
-    let upstreamRef = "";
+    let insideWorkTree = false;
     try {
-      upstreamRef = runGit(workspaceDir, ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"]);
+      insideWorkTree = runGit(workspaceDir, ["rev-parse", "--is-inside-work-tree"]) === "true";
     } catch {
-      return { updated: false, reason: "no upstream tracking branch" };
+      insideWorkTree = false;
     }
-    if (!upstreamRef) {
-      return { updated: false, reason: "no upstream tracking branch" };
+    if (!insideWorkTree) {
+      return { fetchedFromGit: false, updated: false, reason: "not a Git repository" };
+    }
+
+    let remoteRef = "";
+    try {
+      remoteRef = runGit(workspaceDir, ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"]);
+    } catch {
+      // Fallback to origin/<current-branch> or origin/HEAD if tracking upstream isn't set.
+      try {
+        const remotes = runGit(workspaceDir, ["remote"])
+          .split(/\r?\n/)
+          .map((r) => r.trim())
+          .filter(Boolean);
+        if (remotes.length > 0) {
+          const targetRemote = remotes.includes("origin") ? "origin" : remotes[0];
+          const branch = runGit(workspaceDir, ["rev-parse", "--abbrev-ref", "HEAD"]);
+          remoteRef = branch && branch !== "HEAD" ? `${targetRemote}/${branch}` : `${targetRemote}/HEAD`;
+        }
+      } catch {
+        remoteRef = "";
+      }
+    }
+    if (!remoteRef) {
+      return { fetchedFromGit: false, updated: false, reason: "no Git remote configured" };
     }
 
     runGit(workspaceDir, ["fetch", "--quiet"]);
@@ -204,33 +225,37 @@ export function syncPullFromGit(workspaceDir: string): GitPullSyncResult {
     const encPath = path.join(workspaceDir, ".env.enc");
     let remoteBytes: Buffer;
     try {
-      remoteBytes = runGitBuffer(workspaceDir, ["show", `${upstreamRef}:.env.enc`]);
+      remoteBytes = runGitBuffer(workspaceDir, ["show", `${remoteRef}:.env.enc`]);
     } catch {
-      return { updated: false, reason: "no .env.enc on remote" };
+      return { fetchedFromGit: true, updated: false, reason: `no .env.enc on ${remoteRef}` };
     }
 
     const localExists = fs.existsSync(encPath);
     if (localExists) {
       const localBytes = fs.readFileSync(encPath);
       if (localBytes.equals(remoteBytes)) {
-        return { updated: false };
+        return { fetchedFromGit: true, updated: false };
       }
       // Only overwrite local .env.enc if it matches HEAD (not an unpushed local re-encryption).
       try {
         const headBytes = runGitBuffer(workspaceDir, ["show", "HEAD:.env.enc"]);
         if (!localBytes.equals(headBytes)) {
-          return { updated: false, reason: "local .env.enc has unpushed changes" };
+          return {
+            fetchedFromGit: true,
+            updated: false,
+            reason: "local .env.enc has unpushed changes",
+          };
         }
       } catch {
         // Untracked local .env.enc exists; do not silently overwrite it.
-        return { updated: false, reason: "local untracked .env.enc kept" };
+        return { fetchedFromGit: true, updated: false, reason: "local untracked .env.enc kept" };
       }
     }
 
     fs.writeFileSync(encPath, remoteBytes);
-    return { updated: true };
+    return { fetchedFromGit: true, updated: true };
   } catch (err: unknown) {
-    return { updated: false, reason: formatGitError(err) };
+    return { fetchedFromGit: false, updated: false, reason: formatGitError(err) };
   }
 }
 

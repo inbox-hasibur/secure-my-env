@@ -229,10 +229,18 @@ describe("VS Code workspaceService & coreBridge", () => {
     // In repoB with dirty app.js, syncPullFromGit pulls remote .env.enc without touching app.js
     fs.writeFileSync(path.join(repoB, "app.js"), "console.log('repoB dirty');\n", "utf8");
     const pullSync = ext.syncPullFromGit(repoB);
+    assert.equal(pullSync.fetchedFromGit, true);
     assert.equal(pullSync.updated, true);
     const preview = ext.previewPull(repoB, "memorable-pw");
     assert.equal(preview.decrypted, "NEXT_PUBLIC_APP=quicksend\n");
     assert.equal(fs.readFileSync(path.join(repoB, "app.js"), "utf8"), "console.log('repoB dirty');\n");
+
+    // Deleting local .env.enc and pulling again restores .env.enc from GitHub
+    fs.rmSync(path.join(repoB, ".env.enc"));
+    const rePullSync = ext.syncPullFromGit(repoB);
+    assert.equal(rePullSync.fetchedFromGit, true);
+    assert.equal(rePullSync.updated, true);
+    assert.ok(fs.existsSync(path.join(repoB, ".env.enc")));
   });
 });
 
@@ -264,7 +272,15 @@ describe("Sidebar Webview HTML & Extension Activation", () => {
     assert.ok(html.includes("&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt; &amp; &#39;safe&#39;"));
     assert.ok(html.includes("&lt;img src=x onerror=&quot;evil()&quot;&gt; &amp; fail"));
     assert.ok(html.includes("Found &bull; 4 keys"));
-    assert.ok(html.includes('id="pullBtn" class="btn-secondary" type="button" disabled'));
+    assert.ok(html.includes('id="pullBtn" class="btn-secondary" type="button"'));
+    assert.ok(html.includes("only .env.enc"));
+
+    const noWorkspaceHtml = ext.renderSidebarHtml({
+      nonce: "abc",
+      status: null,
+      passphraseTip: "tip",
+    });
+    assert.ok(noWorkspaceHtml.includes('id="pullBtn" class="btn-secondary" type="button" disabled'));
   });
 
   it("activate registers sidebar webview provider with retainContextWhenHidden: false and all 4 commands", () => {

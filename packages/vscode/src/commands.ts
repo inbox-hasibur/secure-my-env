@@ -96,14 +96,13 @@ function formatPushSummary(workspaceDir: string, result: PushResult): CommandOut
   const gitRes = syncPushToGit(workspaceDir);
 
   if (gitRes.pushed) {
-    const commitPart = gitRes.committed ? ' & GitHub (commit "Pushed")' : " & GitHub";
-    const summary = `Pushed ${result.keyCount} key(s) -> .env.enc${commitPart}${giSuffix}.`;
+    const summary = `Encrypted ${result.keyCount} key(s) into .env.enc, then pushed to GitHub${giSuffix}.`;
     void vscode.window.showInformationMessage(`SecureMyEnv: ${summary}`);
     return { kind: "success", message: summary };
   }
 
-  const gitNote = gitRes.skippedReason ? ` (Git push skipped: ${gitRes.skippedReason})` : "";
-  const summary = `Encrypted ${result.keyCount} key(s) -> .env.enc (${result.bytesWritten} B)${giSuffix}${gitNote}.`;
+  const gitNote = gitRes.skippedReason ? ` (GitHub push skipped: ${gitRes.skippedReason})` : "";
+  const summary = `Encrypted ${result.keyCount} key(s) into .env.enc (${result.bytesWritten} B)${giSuffix}${gitNote}.`;
   void vscode.window.showInformationMessage(`SecureMyEnv: ${summary}`);
   return { kind: "success", message: summary };
 }
@@ -213,11 +212,12 @@ export async function pullCommand(
     return undefined;
   }
 
-  syncPullFromGit(workspaceDir);
+  const gitPull = syncPullFromGit(workspaceDir);
 
   const status = getWorkspaceStatus(workspaceDir);
   if (!status.hasEnvEnc) {
-    const message = "No .env.enc file found locally or on remote. Run Push first.";
+    const detail = gitPull.reason ? ` (${gitPull.reason})` : "";
+    const message = `No .env.enc file found locally or on GitHub${detail}. Run Push first.`;
     void vscode.window.showWarningMessage(`SecureMyEnv: ${message}`);
     return { kind: "error", message };
   }
@@ -279,7 +279,7 @@ export async function pullCommand(
 
     let message: string;
     if (applied.action === "created") {
-      message = `Pulled ${applied.keyCount} key(s) into ${applied.targetFileName}${giNote}.`;
+      message = `Decrypted ${applied.keyCount} key(s) into ${applied.targetFileName}${giNote}.`;
     } else if (applied.action === "merge") {
       message = applied.applied
         ? `Merged new keys into ${applied.targetFileName} (${applied.keyCount} total keys)${giNote}.`
@@ -288,6 +288,11 @@ export async function pullCommand(
       message = `Overwrote local ${applied.targetFileName} with ${applied.keyCount} key(s)${giNote}.`;
     } else {
       message = `Skipped updating ${applied.targetFileName}${giNote}.`;
+    }
+    if (gitPull.fetchedFromGit && !gitPull.reason) {
+      message = `Pulled only .env.enc from GitHub (other code untouched) -> ${message}`;
+    } else if (gitPull.reason === "local .env.enc has unpushed changes" || gitPull.reason === "local untracked .env.enc kept") {
+      message = `Decrypted local .env.enc (${gitPull.reason}) -> ${message}`;
     }
     void vscode.window.showInformationMessage(`SecureMyEnv: ${message}`);
     return { kind: "success", message };

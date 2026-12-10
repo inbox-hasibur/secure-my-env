@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "secure-my-env"
-version = "0.2.0"
+version = "0.2.1"
 description = "Encrypted .env sharing and smart diff/merge CLI powered by Rust"
 authors = [{ name = "Incode BD", email = "contact@incodebd.com" }]
 requires-python = ">=3.9"

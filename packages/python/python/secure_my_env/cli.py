@@ -92,9 +92,21 @@ def _sync_pull_from_git(target_path: Path) -> bool:
     cwd = resolved.parent
     enc_name = resolved.name
     try:
-        if _run_git(cwd, ["rev-parse", "--is-inside-work-tree"]) != "true":
+        try:
+            inside = _run_git(cwd, ["rev-parse", "--is-inside-work-tree"]) == "true"
+        except subprocess.CalledProcessError:
+            inside = False
+        if not inside:
             return False
-        upstream = str(_run_git(cwd, ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"]))
+        upstream = ""
+        try:
+            upstream = str(_run_git(cwd, ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"]))
+        except subprocess.CalledProcessError:
+            remotes = [r.strip() for r in str(_run_git(cwd, ["remote"])).splitlines() if r.strip()]
+            if remotes:
+                remote = "origin" if "origin" in remotes else remotes[0]
+                branch = str(_run_git(cwd, ["rev-parse", "--abbrev-ref", "HEAD"]))
+                upstream = f"{remote}/{branch}" if branch and branch != "HEAD" else f"{remote}/HEAD"
         if not upstream:
             return False
         _run_git(cwd, ["fetch", "--quiet"])
@@ -103,10 +115,10 @@ def _sync_pull_from_git(target_path: Path) -> bool:
         if resolved.exists():
             local_bytes = resolved.read_bytes()
             if local_bytes == remote_bytes:
-                return False
+                return True
             head_bytes = _run_git(cwd, ["show", f"HEAD:{enc_name}"], binary=True)
             if local_bytes != head_bytes:
-                return False
+                return True
         cwd.mkdir(parents=True, exist_ok=True)
         resolved.write_bytes(remote_bytes)
         return True
@@ -235,24 +247,31 @@ def _run_push(args: argparse.Namespace) -> int:
     out_path.write_bytes(encrypted)
 
     gi_status = _format_gitignore_status(out_path, args.no_gitignore)
-    git_note = ""
     if not args.no_git:
         pushed, committed, reason = _sync_push_to_git(out_path)
         if pushed:
-            git_note = ', git: pushed commit "Pushed"' if committed else ", git: pushed"
-        elif reason:
-            git_note = f", git: skipped ({reason})"
-    print(f"Pushed {key_count} key(s) -> {args.output} (.gitignore: {gi_status}{git_note})")
+            commit_suffix = ', commit "Pushed"' if committed else ""
+            print(
+                f"Encrypted {key_count} key(s) -> {args.output}, then pushed to GitHub"
+                f" (.gitignore: {gi_status}{commit_suffix})"
+            )
+            return 0
+        if reason:
+            print(
+                f"Encrypted {key_count} key(s) -> {args.output}"
+                f" (.gitignore: {gi_status}, git: skipped ({reason}))"
+            )
+            return 0
+    print(f"Encrypted {key_count} key(s) -> {args.output} (.gitignore: {gi_status})")
     return 0
 
 
 def _run_pull(args: argparse.Namespace) -> int:
     in_path = Path(args.input)
-    if not args.no_git:
-        _sync_pull_from_git(in_path)
+    fetched_from_git = False if args.no_git else _sync_pull_from_git(in_path)
     if not in_path.exists():
         raise FileNotFoundError(
-            f"encrypted file '{args.input}' not found (run `secure-my-env push` first)"
+            f"encrypted file '{args.input}' not found locally or on GitHub (run `secure-my-env push` first)"
         )
 
     encrypted = in_path.read_bytes()
@@ -291,6 +310,8 @@ def _run_pull(args: argparse.Namespace) -> int:
         summary_action = f"created ({key_count} key(s))"
 
     gi_status = _format_gitignore_status(out_path, args.no_gitignore)
+    if fetched_from_git:
+        print("Pulled only .env.enc from GitHub (other repository code untouched).")
     print(f"Pulled {args.input} -> {output_target} [{summary_action}] (.gitignore: {gi_status})")
     return 0
 

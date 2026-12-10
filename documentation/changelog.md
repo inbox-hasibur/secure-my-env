@@ -4,6 +4,17 @@ All notable repository milestones, changes, fixes, and verification results are 
 
 ---
 
+## 2026-12-10
+
+### `v0.2.1` Unified Pull Availability, Scope Messaging & Encrypt-Then-Push Copy
+- Enabled the **Pull** button in [packages/vscode/src/sidebarProvider.ts](packages/vscode/src/sidebarProvider.ts) whenever any workspace folder is open (even after local `.env.enc` deletion) and added a clear inline note confirming Pull fetches and decrypts **only `.env.enc`** while leaving all other repository code untouched.
+- Added `origin/<branch>` / `origin/HEAD` fallback in `syncPullFromGit` across [packages/vscode/src/workspaceService.ts](packages/vscode/src/workspaceService.ts), [packages/node/bin/secure-my-env.js](packages/node/bin/secure-my-env.js), [crates/secure-my-env-cli/src/commands.rs](crates/secure-my-env-cli/src/commands.rs), and [packages/python/python/secure_my_env/cli.py](packages/python/python/secure_my_env/cli.py) when no upstream tracking branch is configured, plus explicit *"Pulled only .env.enc from GitHub (other code untouched)"* messaging.
+- Updated `push` confirmation copy across [packages/vscode/src/commands.ts](packages/vscode/src/commands.ts) and all 3 CLIs to state *"Encrypted ... into `.env.enc`, then pushed to GitHub"* so local encryption precedes remote push clarity.
+- Added deleted-local-`.env.enc` recovery assertion in [packages/vscode/tests/vscode.test.mjs](packages/vscode/tests/vscode.test.mjs), bumped all package versions uniformly to **`0.2.1`** per **Rule 5**, and synced [documentation/codebase_map.md](documentation/codebase_map.md).
+- **Checks:** `cargo test --workspace` (`38 passed, 0 failed`), `cargo clippy --workspace --all-targets -- -D warnings` (`0 warnings`), `packages/node` `build:wasm` + `npm test` (`9 passed, 0 failed`) + `npm pack --dry-run` (`10 files, 62.4 kB`), `packages/vscode` `build:wasm` + `typecheck` + `build` (`dist/extension.js` `48.4kb`) + `npm test` (`8 passed, 0 failed`) + `vsce package` (`secure-my-env-0.2.1.vsix`: 9 files, `81 KB`), and `packages/python` `maturin develop` (`0.2.1` wheel) + `unittest` (`Ran 6 tests -> OK`) + `cargo clippy` (`0 warnings`).
+
+---
+
 ## 2026-12-09
 
 ### Unified Release Governance Rule & `v0.2.0` Live Public E2E Verification

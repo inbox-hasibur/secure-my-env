@@ -2,7 +2,7 @@
   "name": "secure-my-env",
   "displayName": "SecureMyEnv",
   "description": "Encrypt .env files into GitHub-safe .env.enc with smart interactive merge",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publisher": "incodebd",
   "author": {
     "name": "Incode BD",
